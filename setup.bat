@@ -45,6 +45,10 @@ echo [INFO] Training ML review authenticity baseline model...
 .\.venv\Scripts\python.exe scripts\train_ml.py
 if errorlevel 1 exit /b 1
 
+echo [INFO] Populating initial product catalog and review dataset...
+.\.venv\Scripts\python.exe scripts\populate_catalog.py
+if errorlevel 1 exit /b 1
+
 echo [INFO] Installing frontend dependencies and building production bundle...
 pushd frontend
 call npm install
