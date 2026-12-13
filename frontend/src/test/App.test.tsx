@@ -15,54 +15,44 @@ function renderApp(initialRoute = "/dashboard") {
   );
 }
 
-describe("OPINTRIA Frontend", () => {
+describe("OPINTRIA Marketplace UI", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("renders sidebar navigation and empty dashboard state when no reviews exist", async () => {
+  it("renders top marketplace navigation and product discovery empty state", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const url = String(input);
       if (url.includes("/notifications")) {
         return Promise.resolve(new Response(JSON.stringify({ unread_count: 0, items: [] }), { status: 200 }));
       }
-      if (url.includes("/dashboard")) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              has_data: false,
-              period_days: 30,
-              kpis: { total_reviews: 0, suspicious_reviews: 0, verified_genuine_pct: 0, avg_trust_score: 0 },
-              risk_distribution: { at_risk_pct: 0, genuine_pct: 0, suspicious_pct: 0, high_risk_pct: 0 },
-              trends: [],
-              highlighted_assessment: null,
-              top_risk_factors: [],
-              recent_reviews: [],
-            }),
-            { status: 200 }
-          )
-        );
+      if (url.includes("/tracked-products")) {
+        return Promise.resolve(new Response(JSON.stringify({ items: [] }), { status: 200 }));
+      }
+      if (url.includes("/discovery/highlights")) {
+        return Promise.resolve(new Response(JSON.stringify({ total: 0, items: [] }), { status: 200 }));
       }
       return Promise.resolve(new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 }));
     });
 
     renderApp("/dashboard");
     expect(screen.getByText("OPINTRIA")).toBeInTheDocument();
-    expect(screen.getByText("Review Integrity Dashboard")).toBeInTheDocument();
-    expect(screen.getByText("Price Comparison")).toBeInTheDocument();
-    expect(screen.getByText("Data Sources")).toBeInTheDocument();
+    expect(screen.getByText("Find a product. Understand its reviews. Compare its real value.")).toBeInTheDocument();
+    expect(screen.getByText("Discover")).toBeInTheDocument();
+    expect(screen.getByText("Compare Prices")).toBeInTheDocument();
+    expect(screen.getByText("Trust Intelligence")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("No Analyzed Reviews in Selected Period")).toBeInTheDocument();
+      expect(screen.getByText("No Products Found in Catalog")).toBeInTheDocument();
     });
   });
 
-  it("renders Review Analyzer route directly", async () => {
+  it("renders Review Analyzer route cleanly", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ unread_count: 0, items: [] }), { status: 200 })
     );
     renderApp("/review-analyzer");
-    expect(screen.getByText("Single Review Analysis")).toBeInTheDocument();
+    expect(screen.getByText("Single Review Input")).toBeInTheDocument();
     expect(screen.getByText("Batch CSV / XLSX Upload")).toBeInTheDocument();
   });
 });

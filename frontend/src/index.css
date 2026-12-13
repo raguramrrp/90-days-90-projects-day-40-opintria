@@ -2,12 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: #f4f6fa;
-  color: #0f172a;
+:root {
+  --bg-page: #F5F6F8;
+  --bg-surface: #FFFFFF;
+  --brand-cobalt: #2457D6;
+  --brand-amber: #F5A623;
+  --risk-low: #198754;
+  --risk-med: #E99A20;
+  --risk-high: #D94343;
+  --text-main: #20252D;
+  --text-muted: #697586;
+  --border-soft: #E4E7EC;
 }
 
-.card-surface {
-  @apply bg-white border border-slate-200 rounded-lg shadow-sm;
+body {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #F5F6F8;
+  color: #20252D;
+}
+
+.surface-panel {
+  @apply bg-white border border-[#E4E7EC] rounded;
+}
+
+.btn-primary {
+  @apply bg-[#2457D6] hover:bg-[#1D47B3] text-white font-semibold rounded transition-colors;
+}
+
+.btn-outline {
+  @apply bg-white hover:bg-[#F5F6F8] text-[#20252D] border border-[#E4E7EC] font-medium rounded transition-colors;
 }

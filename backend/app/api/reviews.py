@@ -169,10 +169,12 @@ def list_reviews(
     sentiment: Optional[str] = None,
     reviewer_id: Optional[int] = None,
     language: Optional[str] = None,
+    topic: Optional[str] = None,
+    suspicious_only: Optional[bool] = None,
     date_from: Optional[datetime] = None,
     date_to: Optional[datetime] = None,
     search: Optional[str] = None,
-    sort_by: str = Query("retrieved_at", pattern="^(retrieved_at|risk_score|rating|review_date)$"),
+    sort_by: str = Query("retrieved_at", pattern="^(retrieved_at|risk_score|rating|review_date|helpful_votes)$"),
     sort_dir: str = Query("desc", pattern="^(asc|desc)$"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -206,6 +208,10 @@ def list_reviews(
         q = q.filter(Review.reviewer_id == reviewer_id)
     if language:
         q = q.filter(Review.language == language)
+    if topic:
+        q = q.filter(Review.review_text.ilike(f"%{topic.strip()}%"))
+    if suspicious_only:
+        q = q.filter(Prediction.risk_score >= 30)
     if date_from:
         q = q.filter(Review.review_date >= date_from)
     if date_to:
@@ -220,6 +226,7 @@ def list_reviews(
         "risk_score": Prediction.risk_score,
         "rating": Review.rating,
         "review_date": Review.review_date,
+        "helpful_votes": Review.helpful_votes,
     }[sort_by]
     order_fn = desc if sort_dir == "desc" else asc
     rows = q.order_by(order_fn(sort_col)).offset((page - 1) * page_size).limit(page_size).all()
@@ -240,10 +247,14 @@ def list_reviews(
                 "reviewer_external_id": reviewer.external_reviewer_id if reviewer else "Unavailable",
                 "rating": rev.rating,
                 "verified_purchase": rev.verified_purchase,
+                "helpful_votes": rev.helpful_votes,
                 "sentiment": rev.sentiment,
                 "language": rev.language,
                 "risk_score": pred.risk_score if pred else 0.0,
                 "risk_category": pred.risk_category if pred else "Unscored",
+                "confidence": pred.confidence if pred else None,
+                "model_version": pred.model_version if pred else None,
+                "evidence": pred.evidence if pred else None,
                 "review_date": (rev.review_date or rev.retrieved_at).isoformat(),
             }
         )

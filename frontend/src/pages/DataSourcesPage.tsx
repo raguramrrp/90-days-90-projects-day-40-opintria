@@ -42,6 +42,7 @@ export function DataSourcesPage() {
         `Imported ${res.imported_listings} listing(s), ${res.imported_price_observations} price observation(s), and ${res.imported_reviews} review(s).`
       );
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["discover-products"] });
       queryClient.invalidateQueries({ queryKey: ["data-sources"] });
     } catch (err) {
       setImportStatus(`Import error: ${(err as Error).message}`);
@@ -51,50 +52,50 @@ export function DataSourcesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-[#0F172A]">Data Sources & Marketplace Connectors</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Inspect official API authorization status, capability coverage, and import authorized product/price feeds
+        <h1 className="text-xl font-bold text-[#20252D]">Data Sources & Marketplace Connectors</h1>
+        <p className="text-xs text-[#697586] mt-0.5">
+          Verify official API authorization status, capability coverage, and import authorized catalog & price feeds
         </p>
       </div>
 
-      {/* Authorized CSV Catalog Importer */}
-      <form onSubmit={handleImportCatalog} className="card-surface p-4 space-y-3 text-xs">
-        <div className="flex items-center gap-2 font-semibold text-slate-900">
-          <Upload className="w-4 h-4 text-[#2563EB]" />
+      <form onSubmit={handleImportCatalog} className="surface-panel p-4 space-y-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-[#20252D]">
+          <Upload className="w-4 h-4 text-[#2457D6]" />
           Import Authorized Marketplace Catalog & Price Feed (CSV / XLSX)
         </div>
-        <p className="text-slate-500">
-          Required columns: <code className="bg-slate-100 px-1 rounded">canonical_name, brand, category, marketplace_code, external_product_id, selling_price</code>. Optional: <code className="bg-slate-100 px-1 rounded">gtin, model, variant_name, listed_price, shipping_price, coupon_discount, observed_at, review_text, rating</code>.
+        <p className="text-[#697586]">
+          Required columns:{" "}
+          <code className="bg-[#F5F6F8] px-1 rounded">canonical_name, brand, category, marketplace_code, external_product_id, selling_price</code>.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="file"
             accept=".csv,.xlsx"
             onChange={(e) => setCatalogFile(e.target.files?.[0] || null)}
-            className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-slate-200 file:bg-slate-50"
+            className="text-xs text-[#697586] file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-[#E4E7EC] file:bg-[#F5F6F8]"
           />
           <button
             type="submit"
             disabled={!catalogFile}
-            className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white font-semibold rounded-md"
+            className="btn-primary px-4 py-1.5 disabled:opacity-50"
           >
             Import Feed
           </button>
         </div>
-        {importStatus && <div className="p-2 rounded bg-slate-50 border border-slate-200 text-slate-800">{importStatus}</div>}
+        {importStatus && <div className="p-2 rounded bg-[#F5F6F8] border border-[#E4E7EC] text-[#20252D]">{importStatus}</div>}
       </form>
 
       {testMessage && (
-        <div className="card-surface p-3 text-xs text-slate-800 bg-slate-50">{testMessage}</div>
+        <div className="surface-panel p-3 text-xs text-[#20252D] bg-[#F5F6F8]">{testMessage}</div>
       )}
 
       {isLoading ? (
-        <div className="card-surface p-6 text-xs text-slate-500">Loading connectors...</div>
+        <div className="surface-panel p-6 text-xs text-[#697586]">Loading connectors...</div>
       ) : (
-        <div className="card-surface p-4 overflow-x-auto">
+        <div className="surface-panel p-4 overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
+              <tr className="border-b border-[#E4E7EC] text-[#697586]">
                 <th className="py-2 pr-3">Marketplace / Provider</th>
                 <th className="py-2 px-2">Country</th>
                 <th className="py-2 px-2">Integration Method</th>
@@ -104,38 +105,36 @@ export function DataSourcesPage() {
                 <th className="py-2 pl-2 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E4E7EC]">
               {(data?.items || []).map((c: any) => {
                 const isConnected = c.connection_status === "connected";
                 const supportedCaps = Object.entries(c.capabilities || {})
                   .filter(([, v]) => Boolean(v))
                   .map(([k]) => k.replace(/_/g, " "));
                 return (
-                  <tr key={c.code} className="hover:bg-slate-50">
-                    <td className="py-2.5 pr-3 font-semibold text-slate-900">{c.name}</td>
-                    <td className="py-2.5 px-2 text-slate-600">{c.country}</td>
-                    <td className="py-2.5 px-2 text-slate-600">{c.integration_type}</td>
+                  <tr key={c.code} className="hover:bg-[#F5F6F8]">
+                    <td className="py-2.5 pr-3 font-semibold text-[#20252D]">{c.name}</td>
+                    <td className="py-2.5 px-2 text-[#697586]">{c.country}</td>
+                    <td className="py-2.5 px-2 text-[#697586]">{c.integration_type}</td>
                     <td className="py-2.5 px-2">
                       {isConnected ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#198754] font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Connected
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#B8740B] font-medium">
                           <XCircle className="w-3.5 h-3.5" /> {c.connection_status.replace(/_/g, " ")}
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-2 text-slate-500 max-w-[240px]">
-                      {supportedCaps.join(", ")}
-                    </td>
-                    <td className="py-2.5 px-2 text-slate-500">{c.rate_limit_info}</td>
+                    <td className="py-2.5 px-2 text-[#697586] max-w-[240px]">{supportedCaps.join(", ")}</td>
+                    <td className="py-2.5 px-2 text-[#697586]">{c.rate_limit_info}</td>
                     <td className="py-2.5 pl-2 text-right">
                       <button
                         type="button"
                         onClick={() => handleTest(c.code)}
                         disabled={testingCode === c.code}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 rounded hover:bg-slate-100 font-medium"
+                        className="btn-outline inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <RefreshCw className="w-3 h-3" /> Test
                       </button>

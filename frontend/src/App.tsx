@@ -7,6 +7,7 @@ import { ReviewDetailPage } from "./pages/ReviewDetailPage";
 import { ProductIntelligencePage } from "./pages/ProductIntelligencePage";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { PriceComparisonPage } from "./pages/PriceComparisonPage";
+import { TrustIntelligencePage } from "./pages/TrustIntelligencePage";
 import { ReviewerIntelligencePage } from "./pages/ReviewerIntelligencePage";
 import { ReviewerDetailPage } from "./pages/ReviewerDetailPage";
 import { InvestigationsPage } from "./pages/InvestigationsPage";
@@ -27,6 +28,7 @@ export function AppRoutes() {
         <Route path="/products" element={<ProductIntelligencePage />} />
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/price-comparison" element={<PriceComparisonPage />} />
+        <Route path="/trust-intelligence" element={<TrustIntelligencePage />} />
         <Route path="/reviewer-intelligence" element={<ReviewerIntelligencePage />} />
         <Route path="/reviewers/:id" element={<ReviewerDetailPage />} />
         <Route path="/investigations" element={<InvestigationsPage />} />

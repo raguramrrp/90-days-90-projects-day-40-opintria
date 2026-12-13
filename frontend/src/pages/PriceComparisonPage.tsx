@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { BellRing, GitCompare, Trash2 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Link, useSearchParams } from "react-router-dom";
+import { BellRing, Bookmark, ExternalLink, GitCompare, Trash2 } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiFetch } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
+import { ProductVisual } from "../components/ProductVisual";
 
 export function PriceComparisonPage() {
   const [searchParams] = useSearchParams();
@@ -13,6 +14,7 @@ export function PriceComparisonPage() {
 
   const [selectedProductId, setSelectedProductId] = useState<string>(initialProductId);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
+  const [marketplaceFilter, setMarketplaceFilter] = useState<string>("");
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [trackMessage, setTrackMessage] = useState<string | null>(null);
 
@@ -46,6 +48,12 @@ export function PriceComparisonPage() {
     queryFn: () => apiFetch<{ items: any[] }>("/tracked-products"),
   });
 
+  const filteredOffers = useMemo(() => {
+    const offers = comparison?.offers || [];
+    if (!marketplaceFilter) return offers;
+    return offers.filter((o: any) => o.marketplace === marketplaceFilter);
+  }, [comparison, marketplaceFilter]);
+
   const handleTrackProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeProductId) return;
@@ -56,7 +64,7 @@ export function PriceComparisonPage() {
         target_price: targetPrice ? Number(targetPrice) : null,
       }),
     });
-    setTrackMessage("Product added to price watch list.");
+    setTrackMessage("Product saved to your price-alert watchlist.");
     setTargetPrice("");
     queryClient.invalidateQueries({ queryKey: ["tracked-products"] });
   };
@@ -69,9 +77,9 @@ export function PriceComparisonPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-[#0F172A]">Cross-Platform Price Comparison</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Compare verified variant offers, shipping-adjusted effective prices, and tracked price targets
+        <h1 className="text-xl font-bold text-[#20252D]">Cross-Platform Price Comparison</h1>
+        <p className="text-xs text-[#697586] mt-0.5">
+          Compare verified seller offers, shipping, applicable discounts, and effective purchase prices across marketplaces
         </p>
       </div>
 
@@ -85,17 +93,18 @@ export function PriceComparisonPage() {
         />
       ) : (
         <>
-          {/* Product & Variant Selector */}
-          <div className="card-surface p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Select Product</label>
+          {/* Product + Variant Selection & Price Watch */}
+          <div className="surface-panel p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs items-end">
+            <div className="lg:col-span-4">
+              <label className="block font-semibold text-[#20252D] mb-1">Product</label>
               <select
                 value={activeProductId}
                 onChange={(e) => {
                   setSelectedProductId(e.target.value);
                   setSelectedVariantId("");
+                  setMarketplaceFilter("");
                 }}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
               >
                 {products.items.map((p: any) => (
                   <option key={p.id} value={p.id}>
@@ -104,12 +113,12 @@ export function PriceComparisonPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Confirm Exact Variant</label>
+            <div className="lg:col-span-3">
+              <label className="block font-semibold text-[#20252D] mb-1">Exact Variant</label>
               <select
                 value={selectedVariantId}
                 onChange={(e) => setSelectedVariantId(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
               >
                 <option value="">All Variants</option>
                 {(productDetail?.variants || []).map((v: any) => (
@@ -119,146 +128,230 @@ export function PriceComparisonPage() {
                 ))}
               </select>
             </div>
-            <form onSubmit={handleTrackProduct} className="flex items-end gap-2">
+            <form onSubmit={handleTrackProduct} className="lg:col-span-5 flex items-end gap-2">
               <div className="flex-1">
-                <label className="block font-medium text-slate-700 mb-1">Target Price Alert</label>
+                <label className="block font-semibold text-[#20252D] mb-1">Set Target Price Alert</label>
                 <input
                   type="number"
                   step="0.01"
                   value={targetPrice}
                   onChange={(e) => setTargetPrice(e.target.value)}
-                  placeholder="Optional target"
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md"
+                  placeholder="Optional target price"
+                  className="w-full px-3 py-2 border border-[#E4E7EC] rounded"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold rounded-md inline-flex items-center gap-1"
+                className="btn-primary px-3.5 py-2 inline-flex items-center gap-1.5 shrink-0"
               >
-                <BellRing className="w-3.5 h-3.5" /> Track
+                <BellRing className="w-3.5 h-3.5" /> Save & Alert
               </button>
             </form>
           </div>
 
-          {trackMessage && <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded">{trackMessage}</div>}
+          {trackMessage && (
+            <div className="text-xs text-[#198754] bg-[#198754]/10 border border-[#198754]/25 px-3 py-2 rounded">
+              {trackMessage}
+            </div>
+          )}
 
           {comparison && (
             <>
-              {/* Price Summary Metrics */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="card-surface p-4">
-                  <div className="text-xs text-slate-500">Lowest Verified Offer</div>
-                  <div className="text-lg font-bold text-emerald-700 mt-1">
-                    {comparison.summary.lowest_effective_price !== null
-                      ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.lowest_effective_price.toLocaleString()}`
-                      : "N/A"}
+              {/* Product Summary + Price Strip */}
+              <div className="surface-panel p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <ProductVisual
+                    imageUrl={productDetail?.product?.image_url}
+                    name={comparison.product.canonical_name}
+                    brand={comparison.product.brand}
+                    category={productDetail?.product?.category}
+                    className="w-16 h-16 shrink-0"
+                  />
+                  <div>
+                    <Link
+                      to={`/products/${comparison.product.id}`}
+                      className="text-base font-bold text-[#20252D] hover:text-[#2457D6]"
+                    >
+                      {comparison.product.canonical_name}
+                    </Link>
+                    <div className="text-xs text-[#697586]">
+                      {comparison.product.brand} · {comparison.summary.offer_count} verified offer(s)
+                    </div>
                   </div>
                 </div>
-                <div className="card-surface p-4">
-                  <div className="text-xs text-slate-500">Highest Offer</div>
-                  <div className="text-lg font-bold text-slate-900 mt-1">
-                    {comparison.summary.highest_effective_price !== null
-                      ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.highest_effective_price.toLocaleString()}`
-                      : "N/A"}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs border-t lg:border-t-0 lg:border-l border-[#E4E7EC] pt-3 lg:pt-0 lg:pl-6">
+                  <div>
+                    <div className="text-[#697586]">Lowest Verified</div>
+                    <div className="text-sm font-bold text-[#198754]">
+                      {comparison.summary.lowest_effective_price != null
+                        ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.lowest_effective_price.toLocaleString()}`
+                        : "N/A"}
+                    </div>
                   </div>
-                </div>
-                <div className="card-surface p-4">
-                  <div className="text-xs text-slate-500">Median Effective Price</div>
-                  <div className="text-lg font-bold text-slate-900 mt-1">
-                    {comparison.summary.median_effective_price !== null
-                      ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.median_effective_price.toLocaleString()}`
-                      : "N/A"}
+                  <div>
+                    <div className="text-[#697586]">Median Price</div>
+                    <div className="text-sm font-bold text-[#20252D]">
+                      {comparison.summary.median_effective_price != null
+                        ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.median_effective_price.toLocaleString()}`
+                        : "N/A"}
+                    </div>
                   </div>
-                </div>
-                <div className="card-surface p-4">
-                  <div className="text-xs text-slate-500">Cross-Platform Spread</div>
-                  <div className="text-lg font-bold text-[#2563EB] mt-1">
-                    {comparison.offers[0]?.currency || "INR"} {comparison.summary.price_spread.toLocaleString()}
+                  <div>
+                    <div className="text-[#697586]">Highest Offer</div>
+                    <div className="text-sm font-bold text-[#20252D]">
+                      {comparison.summary.highest_effective_price != null
+                        ? `${comparison.offers[0]?.currency || "INR"} ${comparison.summary.highest_effective_price.toLocaleString()}`
+                        : "N/A"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#697586]">Price Difference</div>
+                    <div className="text-sm font-bold text-[#2457D6]">
+                      {comparison.offers[0]?.currency || "INR"} {comparison.summary.price_spread.toLocaleString()}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Comparison Chart + Offers Table */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="card-surface p-4 lg:col-span-4">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-3">Effective Price by Marketplace</h2>
-                  {comparison.offers.length === 0 ? (
-                    <p className="text-xs text-slate-500">No offers recorded for this variant.</p>
-                  ) : (
-                    <div className="h-56">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={comparison.offers}>
-                          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                          <XAxis dataKey="marketplace" tick={{ fontSize: 10 }} />
-                          <YAxis tick={{ fontSize: 10 }} />
-                          <Tooltip />
-                          <Bar dataKey="effective_price" name="Effective Price" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
+              {/* Marketplace Filter Chips + Offers Table */}
+              <div className="surface-panel p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#20252D]">Marketplace Offer Comparison</h2>
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setMarketplaceFilter("")}
+                      className={`px-2.5 py-1 rounded border ${
+                        marketplaceFilter === "" ? "bg-[#20252D] text-white border-[#20252D]" : "bg-white border-[#E4E7EC]"
+                      }`}
+                    >
+                      All ({comparison.offers.length})
+                    </button>
+                    {Array.from(new Set<string>(comparison.offers.map((o: any) => o.marketplace))).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarketplaceFilter(m)}
+                        className={`px-2.5 py-1 rounded border ${
+                          marketplaceFilter === m ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white border-[#E4E7EC]"
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="card-surface p-4 lg:col-span-8">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-3">Verified Marketplace Offers</h2>
+                {filteredOffers.length === 0 ? (
+                  <p className="text-xs text-[#697586]">No offers available for the selected variant/marketplace.</p>
+                ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 text-slate-500">
+                        <tr className="border-b border-[#E4E7EC] text-[#697586]">
                           <th className="py-2 pr-3">Marketplace</th>
                           <th className="py-2 px-2">Variant</th>
                           <th className="py-2 px-2">Seller</th>
                           <th className="py-2 px-2">MRP</th>
-                          <th className="py-2 px-2">Price</th>
-                          <th className="py-2 px-2">Discount</th>
+                          <th className="py-2 px-2">Selling Price</th>
                           <th className="py-2 px-2">Shipping</th>
-                          <th className="py-2 px-2">Effective</th>
-                          <th className="py-2 px-2">Trust</th>
-                          <th className="py-2 pl-2">Observed</th>
+                          <th className="py-2 px-2">Discount</th>
+                          <th className="py-2 px-2">Effective Price</th>
+                          <th className="py-2 px-2">Availability</th>
+                          <th className="py-2 pl-2">Verified At</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {comparison.offers.map((o: any) => (
-                          <tr key={o.listing_id} className="hover:bg-slate-50">
-                            <td className="py-2 pr-3 font-semibold text-slate-900">{o.marketplace}</td>
-                            <td className="py-2 px-2">{o.variant}</td>
-                            <td className="py-2 px-2 text-slate-600">{o.seller}</td>
-                            <td className="py-2 px-2 text-slate-500">{o.mrp.toLocaleString()}</td>
-                            <td className="py-2 px-2">{o.current_price.toLocaleString()}</td>
-                            <td className="py-2 px-2 text-emerald-700">{o.discount_pct}%</td>
-                            <td className="py-2 px-2">{o.shipping}</td>
-                            <td className="py-2 px-2 font-bold text-[#2563EB]">
-                              {o.currency} {o.effective_price.toLocaleString()}
-                            </td>
-                            <td className="py-2 px-2">{o.trust_score !== null ? `${o.trust_score}/100` : "N/A"}</td>
-                            <td className="py-2 pl-2 text-slate-500">{new Date(o.last_updated).toLocaleDateString()}</td>
-                          </tr>
-                        ))}
+                      <tbody className="divide-y divide-[#E4E7EC]">
+                        {filteredOffers.map((o: any) => {
+                          const isLowest = o.effective_price === comparison.summary.lowest_effective_price;
+                          const listingMeta = (productDetail?.listings || []).find((l: any) => l.id === o.listing_id);
+                          return (
+                            <tr key={o.listing_id} className="hover:bg-[#F5F6F8]">
+                              <td className="py-2.5 pr-3 font-semibold text-[#20252D]">
+                                <div className="flex items-center gap-1.5">
+                                  <span>{o.marketplace}</span>
+                                  {listingMeta?.product_url && (
+                                    <a href={listingMeta.product_url} target="_blank" rel="noreferrer" className="text-[#2457D6]">
+                                      <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-2">{o.variant}</td>
+                              <td className="py-2.5 px-2 text-[#697586]">{o.seller}</td>
+                              <td className="py-2.5 px-2 text-[#697586]">{o.mrp.toLocaleString()}</td>
+                              <td className="py-2.5 px-2">{o.current_price.toLocaleString()}</td>
+                              <td className="py-2.5 px-2">{o.shipping === 0 ? "Free" : o.shipping}</td>
+                              <td className="py-2.5 px-2 text-[#198754]">{o.discount_pct}%</td>
+                              <td className="py-2.5 px-2 font-bold text-[#2457D6]">
+                                {o.currency} {o.effective_price.toLocaleString()}
+                                {isLowest && (
+                                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-[#198754] text-white rounded">
+                                    Lowest
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-2 capitalize">{o.availability.replace(/_/g, " ")}</td>
+                              <td className="py-2.5 pl-2 text-[#697586]">
+                                {new Date(o.last_updated).toLocaleString()}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
-                </div>
+                )}
+              </div>
+
+              {/* Genuine Price History (Only when >= 2 timestamped points exist) */}
+              <div className="surface-panel p-4 space-y-2">
+                <h2 className="text-sm font-bold text-[#20252D]">Observed Price History</h2>
+                {comparison.price_history.length < 2 ? (
+                  <p className="text-xs text-[#697586]">
+                    Price history chart is not yet available (requires multiple timestamped observations over time).
+                  </p>
+                ) : (
+                  <div className="h-52">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={comparison.price_history}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" vertical={false} />
+                        <XAxis
+                          dataKey="observed_at"
+                          tickFormatter={(v) => new Date(v).toLocaleDateString()}
+                          tick={{ fontSize: 10, fill: "#697586" }}
+                        />
+                        <YAxis tick={{ fontSize: 10, fill: "#697586" }} />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="effective_price" stroke="#2457D6" strokeWidth={2} isAnimationActive={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
               </div>
             </>
           )}
 
-          {/* Tracked Products */}
-          <div className="card-surface p-4">
-            <h2 className="text-sm font-semibold text-slate-900 mb-3">Tracked Products</h2>
+          {/* Saved Watchlist */}
+          <div className="surface-panel p-4">
+            <h2 className="text-sm font-bold text-[#20252D] mb-2 inline-flex items-center gap-1.5">
+              <Bookmark className="w-4 h-4 text-[#2457D6]" /> Saved Products & Price Alerts
+            </h2>
             {!tracked?.items?.length ? (
-              <p className="text-xs text-slate-500">No products currently tracked. Set a target price above to monitor updates.</p>
+              <p className="text-xs text-[#697586]">No saved products yet. Use Save & Alert above to track a product.</p>
             ) : (
-              <div className="divide-y divide-slate-100 text-xs">
+              <div className="divide-y divide-[#E4E7EC] text-xs">
                 {tracked.items.map((t: any) => (
                   <div key={t.id} className="py-2 flex items-center justify-between">
                     <div>
-                      <span className="font-semibold text-slate-800">{t.product_name}</span> ({t.brand}) — Target:{" "}
+                      <span className="font-semibold text-[#20252D]">{t.product_name}</span> ({t.brand}) — Target:{" "}
                       <span className="font-medium">{t.target_price ?? "Any price change"}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleUntrack(t.product_id)}
-                      className="text-red-600 hover:underline inline-flex items-center gap-1"
+                      className="text-[#D94343] hover:underline inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Remove
                     </button>

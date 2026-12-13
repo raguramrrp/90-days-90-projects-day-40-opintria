@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { FolderSearch } from "lucide-react";
+import { FolderSearch, Plus } from "lucide-react";
 import { apiFetch } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
-import { RiskScoreBadge, RiskStatusDot } from "../components/RiskBadge";
+import { ReviewCard, ReviewCardItem } from "../components/ReviewCard";
 
 export function ReviewExplorerPage() {
   const [search, setSearch] = useState("");
   const [riskCategory, setRiskCategory] = useState("");
   const [sentiment, setSentiment] = useState("");
   const [marketplace, setMarketplace] = useState("");
+  const [rating, setRating] = useState("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState("retrieved_at");
   const [page, setPage] = useState(1);
 
@@ -24,10 +26,12 @@ export function ReviewExplorerPage() {
   if (riskCategory) queryParams.set("risk_category", riskCategory);
   if (sentiment) queryParams.set("sentiment", sentiment);
   if (marketplace) queryParams.set("marketplace", marketplace);
+  if (rating) queryParams.set("rating", rating);
+  if (verifiedOnly) queryParams.set("verified_purchase", "true");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["reviews", search, riskCategory, sentiment, marketplace, sortBy, page],
-    queryFn: () => apiFetch<any>(`/reviews?${queryParams.toString()}`),
+    queryKey: ["reviews", search, riskCategory, sentiment, marketplace, rating, verifiedOnly, sortBy, page],
+    queryFn: () => apiFetch<{ total: number; page: number; page_size: number; items: ReviewCardItem[] }>(`/reviews?${queryParams.toString()}`),
   });
 
   const { data: sources } = useQuery({
@@ -37,15 +41,20 @@ export function ReviewExplorerPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-[#0F172A]">Review Explorer</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Filter, inspect, and audit analyzed reviews with full evidence traceability
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold text-[#20252D]">Customer Reviews & Evidence Explorer</h1>
+          <p className="text-xs text-[#697586] mt-0.5">
+            Browse verified customer feedback across marketplaces and expand any review to inspect authenticity evidence
+          </p>
+        </div>
+        <Link to="/review-analyzer" className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
+          <Plus className="w-3.5 h-3.5" /> Analyze Review / Upload CSV
+        </Link>
       </div>
 
-      {/* Filters */}
-      <div className="card-surface p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+      {/* Filter Bar */}
+      <div className="surface-panel p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
         <input
           type="text"
           value={search}
@@ -54,7 +63,7 @@ export function ReviewExplorerPage() {
             setPage(1);
           }}
           placeholder="Search review text or product..."
-          className="px-3 py-1.5 border border-slate-200 rounded-md"
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded"
         />
         <select
           value={marketplace}
@@ -62,7 +71,7 @@ export function ReviewExplorerPage() {
             setMarketplace(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Marketplaces</option>
           {(sources?.items || []).map((m: any) => (
@@ -72,12 +81,27 @@ export function ReviewExplorerPage() {
           ))}
         </select>
         <select
+          value={rating}
+          onChange={(e) => {
+            setRating(e.target.value);
+            setPage(1);
+          }}
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+        >
+          <option value="">All Star Ratings</option>
+          <option value="5">5 Stars</option>
+          <option value="4">4 Stars</option>
+          <option value="3">3 Stars</option>
+          <option value="2">2 Stars</option>
+          <option value="1">1 Star</option>
+        </select>
+        <select
           value={riskCategory}
           onChange={(e) => {
             setRiskCategory(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Risk Levels</option>
           <option value="Low Risk">Low Risk</option>
@@ -91,88 +115,65 @@ export function ReviewExplorerPage() {
             setSentiment(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Sentiments</option>
           <option value="positive">Positive</option>
           <option value="neutral">Neutral</option>
-          <option value="negative">Negative</option>
+          <option value="negative">Critical / Negative</option>
         </select>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="px-3 py-1.5 border border-slate-200 rounded-md bg-white"
+          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="retrieved_at">Sort: Most Recent</option>
+          <option value="helpful_votes">Sort: Most Helpful</option>
           <option value="risk_score">Sort: Highest Risk</option>
           <option value="rating">Sort: Rating</option>
         </select>
+        <label className="inline-flex items-center gap-1.5 text-[#20252D] sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => {
+              setVerifiedOnly(e.target.checked);
+              setPage(1);
+            }}
+          />
+          Verified purchases only
+        </label>
       </div>
 
       {isLoading ? (
-        <div className="card-surface p-6 text-xs text-slate-500">Loading reviews...</div>
+        <div className="surface-panel p-6 text-xs text-[#697586]">Loading customer reviews...</div>
       ) : !data?.items?.length ? (
         <EmptyState
           icon={FolderSearch}
           title="No Matching Reviews Found"
           description="Submit reviews in Review Analyzer or adjust your search and filter criteria."
-          actionLabel="Go to Review Analyzer"
+          actionLabel="Open Review Analyzer"
           actionTo="/review-analyzer"
         />
       ) : (
-        <div className="card-surface p-4">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-3">Review</th>
-                  <th className="py-2 px-2">Product</th>
-                  <th className="py-2 px-2">Marketplace</th>
-                  <th className="py-2 px-2">Rating</th>
-                  <th className="py-2 px-2">Sentiment</th>
-                  <th className="py-2 px-2">Risk Score</th>
-                  <th className="py-2 px-2">Status</th>
-                  <th className="py-2 pl-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.items.map((r: any) => (
-                  <tr key={r.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 pr-3 max-w-[280px] truncate font-medium text-slate-800">{r.review_text}</td>
-                    <td className="py-2.5 px-2 text-slate-600">{r.product_name}</td>
-                    <td className="py-2.5 px-2 text-slate-600">{r.marketplace_name}</td>
-                    <td className="py-2.5 px-2">{r.rating ?? "N/A"}</td>
-                    <td className="py-2.5 px-2 capitalize">{r.sentiment}</td>
-                    <td className="py-2.5 px-2">
-                      <RiskScoreBadge score={r.risk_score} />
-                    </td>
-                    <td className="py-2.5 px-2">
-                      <RiskStatusDot score={r.risk_score} category={r.risk_category} />
-                    </td>
-                    <td className="py-2.5 pl-2 text-right">
-                      <Link
-                        to={`/reviews/${r.id}`}
-                        className="px-2.5 py-1 text-xs font-medium text-[#2563EB] bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
-                      >
-                        View
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="surface-panel overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#F5F6F8] border-b border-[#E4E7EC] text-xs text-[#697586]">
+            Showing {data.items.length} of {data.total} review(s)
           </div>
+          {data.items.map((r) => (
+            <ReviewCard key={r.id} review={r} showProduct={true} />
+          ))}
 
-          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-4 py-3 flex items-center justify-between text-xs text-[#697586] bg-white">
             <span>
-              Showing page {data.page} of {Math.max(1, Math.ceil(data.total / data.page_size))} ({data.total} total)
+              Page {data.page} of {Math.max(1, Math.ceil(data.total / data.page_size))}
             </span>
             <div className="flex gap-2">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="px-2.5 py-1 border border-slate-200 rounded disabled:opacity-40"
+                className="btn-outline px-3 py-1 disabled:opacity-40"
               >
                 Previous
               </button>
@@ -180,7 +181,7 @@ export function ReviewExplorerPage() {
                 type="button"
                 disabled={page * data.page_size >= data.total}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-2.5 py-1 border border-slate-200 rounded disabled:opacity-40"
+                className="btn-outline px-3 py-1 disabled:opacity-40"
               >
                 Next
               </button>

@@ -38,16 +38,16 @@ export function InvestigationsPage() {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#0F172A]">Investigations</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Track suspicious review clusters, attach evidence, and maintain an immutable audit trail
+          <h1 className="text-xl font-bold text-[#20252D]">Review & Product Investigations</h1>
+          <p className="text-xs text-[#697586] mt-0.5">
+            Track suspicious review evidence, timelines, and case resolutions with an audit trail
           </p>
         </div>
         <div className="flex items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs border border-slate-200 rounded-md bg-white"
+            className="px-3 py-1.5 text-xs border border-[#E4E7EC] rounded bg-white"
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -58,7 +58,7 @@ export function InvestigationsPage() {
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-md"
+            className="btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" /> New Investigation
           </button>
@@ -66,26 +66,26 @@ export function InvestigationsPage() {
       </div>
 
       {showCreate && (
-        <form onSubmit={handleCreate} className="card-surface p-4 space-y-3 text-xs">
+        <form onSubmit={handleCreate} className="surface-panel p-4 space-y-3 text-xs">
           <input
             required
             placeholder="Investigation Title *"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-1.5 border border-slate-200 rounded-md"
+            className="w-full px-3 py-1.5 border border-[#E4E7EC] rounded"
           />
           <textarea
             rows={2}
             placeholder="Initial observations and scope..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-1.5 border border-slate-200 rounded-md"
+            className="w-full px-3 py-1.5 border border-[#E4E7EC] rounded"
           />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowCreate(false)} className="px-3 py-1.5 border border-slate-200 rounded">
+            <button type="button" onClick={() => setShowCreate(false)} className="btn-outline px-3 py-1.5">
               Cancel
             </button>
-            <button type="submit" className="px-4 py-1.5 bg-[#0B1E3D] text-white font-semibold rounded">
+            <button type="submit" className="btn-primary px-4 py-1.5">
               Create Case
             </button>
           </div>
@@ -93,18 +93,18 @@ export function InvestigationsPage() {
       )}
 
       {isLoading ? (
-        <div className="card-surface p-6 text-xs text-slate-500">Loading investigations...</div>
+        <div className="surface-panel p-6 text-xs text-[#697586]">Loading investigations...</div>
       ) : !data?.items?.length ? (
         <EmptyState
           icon={ShieldAlert}
           title="No Active Investigations"
-          description="Open a new investigation here or flag a suspicious review from Review Analyzer or Dashboard."
+          description="Open an investigation from any flagged customer review or create one above."
         />
       ) : (
-        <div className="card-surface p-4 overflow-x-auto">
+        <div className="surface-panel p-4 overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
+              <tr className="border-b border-[#E4E7EC] text-[#697586]">
                 <th className="py-2 pr-3">Case</th>
                 <th className="py-2 px-2">Status</th>
                 <th className="py-2 px-2">Evidence Items</th>
@@ -112,24 +112,23 @@ export function InvestigationsPage() {
                 <th className="py-2 pl-2 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E4E7EC]">
               {data.items.map((inv: any) => (
-                <tr key={inv.id} className="hover:bg-slate-50">
+                <tr key={inv.id} className="hover:bg-[#F5F6F8]">
                   <td className="py-2.5 pr-3">
-                    <div className="font-semibold text-slate-900">#{inv.id} · {inv.title}</div>
-                    {inv.description && <div className="text-slate-500 truncate max-w-md">{inv.description}</div>}
+                    <div className="font-semibold text-[#20252D]">#{inv.id} · {inv.title}</div>
+                    {inv.description && <div className="text-[#697586] truncate max-w-md">{inv.description}</div>}
                   </td>
                   <td className="py-2.5 px-2">
-                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-medium">{inv.status}</span>
+                    <span className="px-2 py-0.5 rounded bg-[#F5F6F8] border border-[#E4E7EC] text-[#20252D] font-medium">
+                      {inv.status}
+                    </span>
                   </td>
                   <td className="py-2.5 px-2">{inv.evidence_count}</td>
-                  <td className="py-2.5 px-2 text-slate-500">{new Date(inv.updated_at).toLocaleString()}</td>
+                  <td className="py-2.5 px-2 text-[#697586]">{new Date(inv.updated_at).toLocaleString()}</td>
                   <td className="py-2.5 pl-2 text-right">
-                    <Link
-                      to={`/investigations/${inv.id}`}
-                      className="px-2.5 py-1 bg-blue-50 text-[#2563EB] border border-blue-200 rounded font-medium hover:bg-blue-100"
-                    >
-                      Open
+                    <Link to={`/investigations/${inv.id}`} className="btn-outline px-2.5 py-1 text-[#2457D6]">
+                      Open Case
                     </Link>
                   </td>
                 </tr>

@@ -107,6 +107,10 @@ def list_products(
         )
         ratings = [r.rating for r, _pr in rev_rows if r.rating is not None]
         avg_rating = round(sum(ratings) / len(ratings), 2) if ratings else None
+        trust_vals = [max(0.0, 100.0 - pr.risk_score) for _r, pr in rev_rows if pr]
+        trust_score = round(sum(trust_vals) / len(trust_vals), 1) if trust_vals else None
+        susp_count = sum(1 for _r, pr in rev_rows if pr and pr.risk_score >= 30)
+        susp_pct = round((susp_count / len(rev_rows)) * 100, 1) if rev_rows else 0.0
 
         items.append(
             {
@@ -126,6 +130,8 @@ def list_products(
                 "currency": latest_currency,
                 "rating": avg_rating,
                 "review_count": len(rev_rows),
+                "trust_score": trust_score,
+                "suspicious_pct": susp_pct,
                 "last_updated": last_updated.isoformat(),
             }
         )
@@ -302,6 +308,39 @@ def get_product_detail(
                 f"{row['marketplace']} shows elevated suspicious pattern rate ({row['suspicious_pct']}% across {row['review_count']} reviews)."
             )
 
+    TOPIC_KEYWORDS = {
+        "Battery life": ["battery", "charge", "charging", "hours"],
+        "Sound quality": ["sound", "audio", "vocal", "bass", "noise cancellation", "anc"],
+        "Build quality": ["build", "plastic", "hinge", "steel", "solid", "sturdy", "finish"],
+        "Comfort": ["comfort", "comfortable", "earcup", "fit", "weight", "light"],
+        "Durability": ["durable", "durability", "month", "year", "peeling", "scratch"],
+        "Performance": ["performance", "fast", "smooth", "warm", "speed", "scroll"],
+        "Display": ["display", "screen", "amoled", "brightness", "sunlight"],
+        "Camera": ["camera", "photo", "video", "skin tone"],
+        "Packaging": ["box", "package", "packaging", "cable"],
+        "Value for money": ["value", "price", "worth"],
+        "Delivery": ["delivery", "shipping", "arrived", "late"],
+    }
+    topics = []
+    for label, keywords in TOPIC_KEYWORDS.items():
+        matched = [r for r, _p, _m in rev_rows if any(kw in r.review_text.lower() for kw in keywords)]
+        if matched:
+            topics.append(
+                {
+                    "topic": label,
+                    "keyword": keywords[0],
+                    "count": len(matched),
+                    "positive_count": sum(1 for r in matched if r.sentiment == "positive"),
+                    "negative_count": sum(1 for r in matched if r.sentiment == "negative"),
+                }
+            )
+    topics.sort(key=lambda t: t["count"], reverse=True)
+    rec_pct = (
+        round((sum(1 for rt in ratings if rt >= 4.0) / len(ratings)) * 100, 1)
+        if ratings
+        else None
+    )
+
     return {
         "product": {
             "id": prod.id,
@@ -334,6 +373,7 @@ def get_product_detail(
                 "platform_review_count": lst.platform_review_count,
                 "match_confidence": lst.match_confidence,
                 "match_status": lst.match_status,
+                "match_evidence": lst.match_evidence,
                 "last_verified_at": lst.last_verified_at.isoformat(),
             }
             for lst, mkt, var in listings
@@ -344,7 +384,9 @@ def get_product_detail(
             "rating_distribution": rating_dist,
             "verified_purchase_pct": verified_pct,
             "suspicious_review_pct": suspicious_pct,
+            "recommendation_pct": rec_pct,
         },
+        "topics": topics,
         "trust_assessment": {
             "overall_trust_score": overall_trust_score,
             "suspicious_proportion_pct": suspicious_pct,

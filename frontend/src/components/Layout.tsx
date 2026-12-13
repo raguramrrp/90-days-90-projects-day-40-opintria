@@ -2,42 +2,48 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3,
   Bell,
+  Bookmark,
   ChevronDown,
   Database,
+  FileBarChart,
   FileSearch,
-  FolderSearch,
-  GitCompare,
-  LayoutDashboard,
   Menu,
-  PackageSearch,
   Search,
   Settings,
-  ShieldAlert,
   ShieldCheck,
-  UserCheck,
+  User,
   X,
 } from "lucide-react";
 import { apiFetch } from "../api/client";
 
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/review-analyzer", label: "Review Analyzer", icon: FileSearch },
-  { to: "/reviews", label: "Review Explorer", icon: FolderSearch },
-  { to: "/products", label: "Product Intelligence", icon: PackageSearch },
-  { to: "/price-comparison", label: "Price Comparison", icon: GitCompare },
-  { to: "/reviewer-intelligence", label: "Reviewer Intelligence", icon: UserCheck },
-  { to: "/investigations", label: "Investigations", icon: ShieldAlert },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/data-sources", label: "Data Sources", icon: Database },
-  { to: "/settings", label: "Settings", icon: Settings },
+const SECONDARY_NAV = [
+  { to: "/dashboard", label: "Discover" },
+  { to: "/products", label: "Products" },
+  { to: "/reviews", label: "Reviews" },
+  { to: "/price-comparison", label: "Compare Prices" },
+  { to: "/trust-intelligence", label: "Trust Intelligence" },
+  { to: "/investigations", label: "Investigations" },
 ];
 
+function loadRecentSearches(): string[] {
+  try {
+    const raw = localStorage.getItem("opintria_recent_searches");
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -53,192 +59,247 @@ export function Layout({ children }: { children: React.ReactNode }) {
     refetchInterval: 30000,
   });
 
+  const { data: trackedData } = useQuery({
+    queryKey: ["tracked-products"],
+    queryFn: () => apiFetch<{ items: any[] }>("/tracked-products"),
+  });
+
+  const saveRecentSearch = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    const next = [clean, ...recentSearches.filter((s) => s !== clean)].slice(0, 5);
+    setRecentSearches(next);
+    try {
+      localStorage.setItem("opintria_recent_searches", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    saveRecentSearch(searchQuery);
+    setSearchFocused(false);
+    navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+  };
+
   const handleMarkRead = async (id: number) => {
     await apiFetch(`/notifications/${id}/read`, { method: "POST" });
     queryClient.invalidateQueries({ queryKey: ["notifications"] });
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F4F6FA]">
-      {/* Mobile Sidebar Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/50 z-30 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Fixed Deep Navy Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#0B1E3D] text-slate-200 flex flex-col justify-between transition-transform duration-150 lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div>
-          <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md bg-amber-500/15 border border-amber-400/40 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-amber-400" />
+    <div className="min-h-screen flex flex-col bg-[#F5F6F8] text-[#20252D]">
+      {/* Primary Marketplace Header */}
+      <header className="bg-white border-b border-[#E4E7EC] sticky top-0 z-30">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          {/* Left: OPINTRIA Wordmark + Symbol */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="md:hidden p-1.5 border border-[#E4E7EC] rounded text-[#20252D]"
+              aria-label="Toggle navigation"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+            <Link to="/dashboard" className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded bg-[#2457D6] flex items-center justify-center relative">
+                <ShieldCheck className="w-4 h-4 text-white" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#F5A623] border-2 border-white" />
               </div>
-              <div>
-                <div className="text-sm font-bold tracking-wide text-white leading-tight">OPINTRIA</div>
-                <div className="text-[10px] text-slate-400 leading-tight">Review Integrity Intelligence</div>
+              <div className="leading-none">
+                <span className="text-base font-bold tracking-tight text-[#20252D]">OPINTRIA</span>
+                <span className="hidden sm:block text-[10px] font-medium text-[#697586]">
+                  Product & Review Intelligence
+                </span>
               </div>
             </Link>
-            <button
-              type="button"
-              className="lg:hidden text-slate-300 hover:text-white"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close navigation"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
 
-          <nav className="p-3 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors ${
-                      isActive
-                        ? "bg-[#2563EB] text-white"
-                        : "text-slate-300 hover:bg-white/10 hover:text-white"
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-3">
-          <div className="rounded-lg bg-[#102952] border border-white/10 p-3.5 text-center">
-            <div className="w-8 h-8 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            </div>
-            <p className="text-xs font-semibold text-white">Build Trust.</p>
-            <p className="text-[11px] text-slate-300">Shop Confidently.</p>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 lg:pl-60 flex flex-col min-w-0">
-        {/* Top White Header */}
-        <header className="h-14 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 flex-1 max-w-xl relative">
-            <button
-              type="button"
-              className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900 rounded border border-slate-200"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          {/* Centre: Global Product / Review Search */}
+          <form onSubmit={handleSearchSubmit} className="flex-1 max-w-2xl relative hidden sm:block">
+            <div className="flex items-center border border-[#E4E7EC] rounded bg-[#F5F6F8] focus-within:bg-white focus-within:border-[#2457D6]">
+              <Search className="w-4 h-4 text-[#697586] ml-3 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search reviews, products or users..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-md focus:outline-none focus:border-[#2563EB]"
+                placeholder="Search by product, brand, model, review or marketplace..."
+                className="w-full px-3 py-1.5 text-xs bg-transparent focus:outline-none text-[#20252D] placeholder:text-[#697586]"
               />
-              {searchQuery.trim().length >= 2 && searchData && (
-                <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-50 max-h-80 overflow-y-auto p-2 text-xs">
-                  {searchData.products?.length === 0 &&
-                  searchData.reviews?.length === 0 &&
-                  searchData.reviewers?.length === 0 ? (
-                    <div className="p-2 text-slate-500">No matching records found.</div>
-                  ) : (
-                    <>
-                      {searchData.products?.map((p: any) => (
-                        <button
-                          key={`p-${p.id}`}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery("");
-                            navigate(`/products/${p.id}`);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-slate-50 rounded flex justify-between"
-                        >
-                          <span className="font-medium text-slate-800">{p.name}</span>
-                          <span className="text-slate-400">Product</span>
-                        </button>
-                      ))}
-                      {searchData.reviews?.map((r: any) => (
-                        <button
-                          key={`r-${r.id}`}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery("");
-                            navigate(`/reviews/${r.id}`);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-slate-50 rounded flex justify-between"
-                        >
-                          <span className="truncate pr-2 text-slate-700">{r.snippet}</span>
-                          <span className="text-slate-400 shrink-0">Review</span>
-                        </button>
-                      ))}
-                      {searchData.reviewers?.map((rv: any) => (
-                        <button
-                          key={`rv-${rv.id}`}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery("");
-                            navigate(`/reviewers/${rv.id}`);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-slate-50 rounded flex justify-between"
-                        >
-                          <span className="font-medium text-slate-800">{rv.external_id}</span>
-                          <span className="text-slate-400">Reviewer</span>
-                        </button>
-                      ))}
-                    </>
-                  )}
-                </div>
-              )}
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 bg-[#2457D6] hover:bg-[#1D47B3] text-white text-xs font-semibold rounded-r transition-colors"
+              >
+                Search
+              </button>
             </div>
-          </div>
 
-          <div className="flex items-center gap-3 relative">
+            {searchFocused && (searchQuery.trim().length >= 2 || recentSearches.length > 0) && (
+              <div className="absolute left-0 right-0 mt-1 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 max-h-80 overflow-y-auto p-2 text-xs">
+                {searchQuery.trim().length < 2 && recentSearches.length > 0 && (
+                  <div>
+                    <div className="px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-[#697586]">
+                      Recent Searches
+                    </div>
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onMouseDown={() => {
+                          setSearchQuery(term);
+                          navigate(`/products?search=${encodeURIComponent(term)}`);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded text-[#20252D]"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {searchQuery.trim().length >= 2 && searchData && (
+                  <>
+                    {!searchData.products?.length &&
+                    !searchData.reviews?.length &&
+                    !searchData.reviewers?.length ? (
+                      <div className="p-2 text-[#697586]">No matching products, reviews, or reviewers found.</div>
+                    ) : (
+                      <>
+                        {searchData.products?.map((p: any) => (
+                          <button
+                            key={`p-${p.id}`}
+                            type="button"
+                            onMouseDown={() => {
+                              saveRecentSearch(p.name);
+                              setSearchQuery("");
+                              navigate(`/products/${p.id}`);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded flex justify-between"
+                          >
+                            <span className="font-medium text-[#20252D]">{p.name}</span>
+                            <span className="text-[#697586]">Product · {p.brand}</span>
+                          </button>
+                        ))}
+                        {searchData.reviews?.map((r: any) => (
+                          <button
+                            key={`r-${r.id}`}
+                            type="button"
+                            onMouseDown={() => {
+                              setSearchQuery("");
+                              navigate(`/reviews/${r.id}`);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded flex justify-between gap-3"
+                          >
+                            <span className="truncate text-[#20252D]">{r.snippet}</span>
+                            <span className="text-[#697586] shrink-0">Review</span>
+                          </button>
+                        ))}
+                        {searchData.reviewers?.map((rv: any) => (
+                          <button
+                            key={`rv-${rv.id}`}
+                            type="button"
+                            onMouseDown={() => {
+                              setSearchQuery("");
+                              navigate(`/reviewers/${rv.id}`);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded flex justify-between"
+                          >
+                            <span className="font-medium text-[#20252D]">{rv.external_id}</span>
+                            <span className="text-[#697586]">Reviewer</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </form>
+
+          {/* Right: Notifications, Saved Products, Account & Utility Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
             <button
               type="button"
-              onClick={() => setNotifOpen((v) => !v)}
-              className="relative p-2 text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100"
+              onClick={() => {
+                setSavedOpen((v) => !v);
+                setNotifOpen(false);
+                setAccountOpen(false);
+              }}
+              className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#20252D] hover:bg-[#F5F6F8] rounded"
+              aria-label="Saved products"
+            >
+              <Bookmark className="w-4 h-4 text-[#697586]" />
+              <span className="hidden lg:inline">Saved</span>
+              {(trackedData?.items?.length ?? 0) > 0 && (
+                <span className="px-1.5 bg-[#2457D6] text-white text-[10px] font-bold rounded-full">
+                  {trackedData?.items?.length}
+                </span>
+              )}
+            </button>
+
+            {savedOpen && (
+              <div className="absolute right-16 top-11 w-72 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 p-3 text-xs">
+                <div className="font-semibold text-[#20252D] mb-2">Saved & Tracked Products</div>
+                {!trackedData?.items?.length ? (
+                  <p className="text-[#697586]">No saved products yet. Track products from Price Comparison.</p>
+                ) : (
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {trackedData.items.map((item: any) => (
+                      <Link
+                        key={item.id}
+                        to={`/price-comparison?product_id=${item.product_id}`}
+                        onClick={() => setSavedOpen(false)}
+                        className="block p-2 rounded border border-[#E4E7EC] hover:bg-[#F5F6F8]"
+                      >
+                        <div className="font-semibold text-[#20252D]">{item.product_name}</div>
+                        <div className="text-[#697586]">
+                          Target: {item.target_price ? item.target_price.toLocaleString() : "Price drop alert"}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setNotifOpen((v) => !v);
+                setSavedOpen(false);
+                setAccountOpen(false);
+              }}
+              className="relative p-2 text-[#697586] hover:text-[#20252D] hover:bg-[#F5F6F8] rounded"
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
               {(notifData?.unread_count ?? 0) > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold bg-red-600 text-white rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold bg-[#D94343] text-white rounded-full flex items-center justify-center">
                   {notifData?.unread_count}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-11 w-80 bg-white border border-slate-200 rounded-md shadow-lg z-50 p-3 text-xs">
-                <div className="font-semibold text-slate-900 mb-2">Notifications</div>
+              <div className="absolute right-8 top-11 w-80 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 p-3 text-xs">
+                <div className="font-semibold text-[#20252D] mb-2">Notifications</div>
                 {!notifData?.items?.length ? (
-                  <p className="text-slate-500 py-2">No price alerts or system notifications recorded.</p>
+                  <p className="text-[#697586] py-1">No price alerts or notifications recorded.</p>
                 ) : (
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {notifData.items.map((n: any) => (
-                      <div key={n.id} className="p-2 rounded bg-slate-50 border border-slate-100 flex justify-between gap-2">
-                        <span className={n.read_at ? "text-slate-500" : "text-slate-800 font-medium"}>{n.message}</span>
+                      <div key={n.id} className="p-2 rounded bg-[#F5F6F8] border border-[#E4E7EC] flex justify-between gap-2">
+                        <span className={n.read_at ? "text-[#697586]" : "text-[#20252D] font-medium"}>{n.message}</span>
                         {!n.read_at && (
                           <button
                             type="button"
                             onClick={() => handleMarkRead(n.id)}
-                            className="text-[#2563EB] hover:underline shrink-0"
+                            className="text-[#2457D6] hover:underline shrink-0"
                           >
                             Mark read
                           </button>
@@ -250,21 +311,148 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            <Link
-              to="/settings"
-              className="flex items-center gap-2 pl-2 border-l border-slate-200 text-xs text-slate-700 hover:text-slate-900"
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen((v) => !v);
+                setNotifOpen(false);
+                setSavedOpen(false);
+              }}
+              className="inline-flex items-center gap-1.5 pl-2 pr-2 py-1.5 border border-[#E4E7EC] rounded text-xs font-medium text-[#20252D] hover:bg-[#F5F6F8]"
             >
-              <div className="w-7 h-7 rounded-full bg-[#0B1E3D] text-white flex items-center justify-center text-[11px] font-semibold">
-                OA
-              </div>
-              <span className="hidden sm:inline font-medium">Analyst</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </Link>
-          </div>
-        </header>
+              <User className="w-3.5 h-3.5 text-[#2457D6]" />
+              <span className="hidden sm:inline">Account</span>
+              <ChevronDown className="w-3.5 h-3.5 text-[#697586]" />
+            </button>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
-      </div>
+            {accountOpen && (
+              <div className="absolute right-0 top-11 w-56 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 py-1.5 text-xs">
+                <Link
+                  to="/review-analyzer"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <FileSearch className="w-3.5 h-3.5 text-[#2457D6]" /> Review Analyzer
+                </Link>
+                <Link
+                  to="/reviewer-intelligence"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <User className="w-3.5 h-3.5 text-[#697586]" /> Reviewer Intelligence
+                </Link>
+                <Link
+                  to="/reports"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <FileBarChart className="w-3.5 h-3.5 text-[#697586]" /> Reports & Exports
+                </Link>
+                <Link
+                  to="/data-sources"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <Database className="w-3.5 h-3.5 text-[#697586]" /> Data Sources
+                </Link>
+                <div className="my-1 border-t border-[#E4E7EC]" />
+                <Link
+                  to="/settings"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[#697586]" /> Settings & Auth
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Slim Secondary Navigation Strip */}
+        <div className="bg-white border-t border-[#E4E7EC] hidden md:block">
+          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 flex items-center justify-between h-10 text-xs overflow-x-auto">
+            <nav className="flex items-center gap-1 whitespace-nowrap">
+              {SECONDARY_NAV.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `px-3 py-2 font-medium border-b-2 whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "border-[#2457D6] text-[#2457D6]"
+                        : "border-transparent text-[#697586] hover:text-[#20252D]"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="flex items-center gap-4 text-[#697586] whitespace-nowrap shrink-0 pl-4">
+              <Link to="/review-analyzer" className="hover:text-[#2457D6]">
+                Analyze Review
+              </Link>
+              <Link to="/data-sources" className="hover:text-[#2457D6]">
+                Data Sources
+              </Link>
+              <Link to="/reports" className="hover:text-[#2457D6]">
+                Reports
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Search + Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#E4E7EC] bg-white px-4 py-3 space-y-2 text-xs">
+            <form onSubmit={handleSearchSubmit} className="flex gap-1.5 pb-2 border-b border-[#E4E7EC]">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search products, reviews..."
+                className="flex-1 px-2.5 py-1.5 border border-[#E4E7EC] rounded"
+              />
+              <button type="submit" className="px-3 py-1.5 bg-[#2457D6] text-white font-semibold rounded">
+                Go
+              </button>
+            </form>
+            <div className="grid grid-cols-2 gap-1.5">
+              {SECONDARY_NAV.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `px-2.5 py-2 rounded font-medium ${
+                      isActive ? "bg-[#2457D6] text-white" : "bg-[#F5F6F8] text-[#20252D]"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <Link
+                to="/review-analyzer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
+              >
+                Analyze Review
+              </Link>
+              <Link
+                to="/data-sources"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
+              >
+                Data Sources
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-5">{children}</main>
     </div>
   );
 }

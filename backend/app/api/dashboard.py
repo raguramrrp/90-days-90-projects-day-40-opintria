@@ -5,9 +5,93 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models.entities import Marketplace, Prediction, Product, Review, Reviewer
+from app.models.entities import (
+    Marketplace,
+    MarketplaceListing,
+    Prediction,
+    PriceObservation,
+    Product,
+    Review,
+    Reviewer,
+)
 
 router = APIRouter(prefix="/api", tags=["Dashboard & Search"])
+
+
+@router.get("/discovery/highlights")
+def get_discovery_highlights(db: Session = Depends(get_db)):
+    """Compute real product-level review & price intelligence highlights from stored records."""
+    products = db.query(Product).all()
+    highlights = []
+
+    for prod in products:
+        rev_rows = (
+            db.query(Review, Prediction)
+            .outerjoin(Prediction, Prediction.review_id == Review.id)
+            .filter(Review.product_id == prod.id)
+            .all()
+        )
+        total_revs = len(rev_rows)
+        if total_revs > 0:
+            susp_count = sum(1 for _r, p in rev_rows if p and p.risk_score >= 30)
+            neg_count = sum(1 for r, _p in rev_rows if r.sentiment == "negative")
+            susp_pct = round((susp_count / total_revs) * 100, 1)
+            neg_pct = round((neg_count / total_revs) * 100, 1)
+            if susp_pct >= 25.0:
+                highlights.append(
+                    {
+                        "type": "suspicious_concentration",
+                        "title": f"Elevated suspicious review concentration on {prod.canonical_name}",
+                        "detail": f"{susp_count} of {total_revs} analyzed reviews ({susp_pct}%) triggered authenticity indicators.",
+                        "metric": f"{susp_pct}% flagged",
+                        "severity": "high" if susp_pct >= 50 else "medium",
+                        "product_id": prod.id,
+                        "link": f"/products/{prod.id}",
+                    }
+                )
+            if neg_pct >= 25.0:
+                highlights.append(
+                    {
+                        "type": "negative_feedback",
+                        "title": f"Notable critical feedback on {prod.canonical_name}",
+                        "detail": f"{neg_count} of {total_revs} reviews ({neg_pct}%) carry negative sentiment.",
+                        "metric": f"{neg_pct}% critical",
+                        "severity": "medium",
+                        "product_id": prod.id,
+                        "link": f"/products/{prod.id}",
+                    }
+                )
+
+        # Price spread across verified listings
+        listings = db.query(MarketplaceListing).filter(MarketplaceListing.product_id == prod.id).all()
+        eff_prices = []
+        for lst in listings:
+            po = (
+                db.query(PriceObservation)
+                .filter(PriceObservation.listing_id == lst.id)
+                .order_by(PriceObservation.observed_at.desc())
+                .first()
+            )
+            if po:
+                eff_prices.append((po.selling_price + po.shipping_price - po.coupon_discount, po.currency))
+        if len(eff_prices) >= 2:
+            vals = [x[0] for x in eff_prices]
+            spread = round(max(vals) - min(vals), 2)
+            if spread > 0:
+                pct_diff = round((spread / min(vals)) * 100, 1) if min(vals) > 0 else 0.0
+                highlights.append(
+                    {
+                        "type": "price_difference",
+                        "title": f"Cross-marketplace price gap on {prod.canonical_name}",
+                        "detail": f"Effective offers vary by {eff_prices[0][1]} {spread:,.0f} ({pct_diff}%) across {len(eff_prices)} listings.",
+                        "metric": f"{eff_prices[0][1]} {spread:,.0f} spread",
+                        "severity": "info",
+                        "product_id": prod.id,
+                        "link": f"/price-comparison?product_id={prod.id}",
+                    }
+                )
+
+    return {"total": len(highlights), "items": highlights[:8]}
 
 
 @router.get("/dashboard")

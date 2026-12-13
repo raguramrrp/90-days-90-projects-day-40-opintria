@@ -2,7 +2,7 @@
 
 OPINTRIA is a full-stack e-commerce review authenticity and cross-platform product intelligence platform. It combines explainable NLP + machine learning risk scoring, strict variant-aware product identity resolution, cross-platform price & review comparison, investigation case management, and multi-format reporting (CSV, Excel, PDF).
 
-![OPINTRIA Review Integrity Dashboard](screenshots/dashboard.png)
+![OPINTRIA Product Discovery & Review Intelligence](screenshots/mobile-discover.png)
 
 ## Problem Statement & Motivation
 
@@ -20,7 +20,8 @@ OPINTRIA addresses both with an evidence-first workflow where every risk score, 
 
 ## Key Features
 
-- **Review Integrity Dashboard (`/dashboard`)**: Live KPIs, risk distribution donut, genuine vs suspicious trend area chart, risk assessment gauge, recent reviews table, and top risk factors computed directly from stored records.
+- **Product Discovery Homepage (`/dashboard`)**: Search-first e-commerce discovery experience ("Find a product. Understand its reviews. Compare its real value.") with product grid, lowest verified prices, OPINTRIA trust badges, and real emerging review/price highlights.
+- **3-Part Product Detail & Review Centerpiece (`/products/:id`)**: Gallery with zoom/navigation, product specs & exact variant selector, vertically stacked Marketplace Offers highlighting the lowest verified effective price, clickable 1–5★ distribution bars, data-supported topic chips, and expandable customer review cards with traceable authenticity evidence.
 - **Review Analyzer (`/review-analyzer`)**: Single-review NLP/ML analysis and batch CSV/XLSX upload with explainable 0–100 risk scores (`Low Risk`, `Moderate Risk`, `High Risk`, `Very High Risk`), cosine-similarity duplicate detection, and explicit missing-metadata reporting.
 - **Review Explorer & Detail (`/reviews`, `/reviews/:id`)**: Searchable, sortable, paginated review table with filters for marketplace, risk category, sentiment, and date, plus per-review feature breakdown and similar-review matches.
 - **Product Identity Matching & Intelligence (`/products`, `/products/:id`)**: Hierarchical matcher prioritizing GTIN/UPC/EAN/ISBN, MPN, Brand+Model, and normalized title similarity with strict variant disambiguation (storage, colour, size, pack quantity, generation). Separates platform-reported ratings from OPINTRIA trust scores and surfaces cross-platform review discrepancies.
