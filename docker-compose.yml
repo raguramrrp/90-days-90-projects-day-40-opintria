@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_change_me
+      POSTGRES_DB: opintria
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres_change_me@db:5432/opintria
+      SECRET_KEY: change-this-in-production
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
