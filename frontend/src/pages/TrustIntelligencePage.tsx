@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, GitCompare, ShieldCheck, Star, UserCheck } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
 import { ProductVisual } from "../components/ProductVisual";
 
@@ -35,19 +35,21 @@ export function TrustIntelligencePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold text-[#20252D]">Cross-Marketplace Review & Trust Comparison</h1>
-          <p className="text-xs text-[#697586] mt-0.5">
+          <h1 className="text-2xl font-bold text-[#20252D]">Cross-Marketplace Review & Trust Comparison</h1>
+          <p className="text-sm text-[#697586] mt-0.5">
             Compare customer ratings, review distributions, sentiment, and authenticity indicators across marketplaces
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Link to="/reviewer-intelligence" className="btn-outline px-3 py-1.5 inline-flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-[#2457D6]" /> Reviewer Intelligence
-          </Link>
-          <Link to="/review-analyzer" className="btn-primary px-3 py-1.5">
-            Analyze Review
-          </Link>
-        </div>
+        {Boolean(getAuthToken()) && (
+          <div className="flex items-center gap-2 text-sm">
+            <Link to="/reviewer-intelligence" className="btn-outline px-3.5 py-2 inline-flex items-center gap-1.5">
+              <UserCheck className="w-4 h-4 text-[#2457D6]" /> Reviewer Intelligence
+            </Link>
+            <Link to="/review-analyzer" className="btn-primary px-3.5 py-2">
+              Analyze Review
+            </Link>
+          </div>
+        )}
       </div>
 
       {!products?.items?.length ? (
@@ -61,16 +63,16 @@ export function TrustIntelligencePage() {
       ) : (
         <>
           {/* Product + Exact Variant Selection */}
-          <div className="surface-panel p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="surface-panel p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div>
-              <label className="block font-semibold text-[#20252D] mb-1">1. Select Product</label>
+              <label className="block font-semibold text-[#20252D] mb-1.5">1. Select Product</label>
               <select
                 value={activeProductId}
                 onChange={(e) => {
                   setSelectedProductId(e.target.value);
                   setSelectedVariantId("");
                 }}
-                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
+                className="w-full px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
               >
                 {products.items.map((p: any) => (
                   <option key={p.id} value={p.id}>
@@ -80,11 +82,11 @@ export function TrustIntelligencePage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-[#20252D] mb-1">2. Confirm Exact Variant</label>
+              <label className="block font-semibold text-[#20252D] mb-1.5">2. Confirm Exact Variant</label>
               <select
                 value={selectedVariantId}
                 onChange={(e) => setSelectedVariantId(e.target.value)}
-                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
+                className="w-full px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
               >
                 <option value="">All Confirmed Variants</option>
                 {(detail?.variants || []).map((v: any) => (

@@ -77,8 +77,8 @@ export function PriceComparisonPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-[#20252D]">Cross-Platform Price Comparison</h1>
-        <p className="text-xs text-[#697586] mt-0.5">
+        <h1 className="text-2xl font-bold text-[#20252D]">Cross-Platform Price Comparison</h1>
+        <p className="text-sm text-[#697586] mt-0.5">
           Compare verified seller offers, shipping, applicable discounts, and effective purchase prices across marketplaces
         </p>
       </div>
@@ -94,9 +94,9 @@ export function PriceComparisonPage() {
       ) : (
         <>
           {/* Product + Variant Selection & Price Watch */}
-          <div className="surface-panel p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs items-end">
+          <div className="surface-panel p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 text-sm items-end">
             <div className="lg:col-span-4">
-              <label className="block font-semibold text-[#20252D] mb-1">Product</label>
+              <label className="block font-semibold text-[#20252D] mb-1.5">Product</label>
               <select
                 value={activeProductId}
                 onChange={(e) => {
@@ -104,7 +104,7 @@ export function PriceComparisonPage() {
                   setSelectedVariantId("");
                   setMarketplaceFilter("");
                 }}
-                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
+                className="w-full px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
               >
                 {products.items.map((p: any) => (
                   <option key={p.id} value={p.id}>
@@ -114,11 +114,11 @@ export function PriceComparisonPage() {
               </select>
             </div>
             <div className="lg:col-span-3">
-              <label className="block font-semibold text-[#20252D] mb-1">Exact Variant</label>
+              <label className="block font-semibold text-[#20252D] mb-1.5">Exact Variant</label>
               <select
                 value={selectedVariantId}
                 onChange={(e) => setSelectedVariantId(e.target.value)}
-                className="w-full px-3 py-2 border border-[#E4E7EC] rounded bg-white"
+                className="w-full px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
               >
                 <option value="">All Variants</option>
                 {(productDetail?.variants || []).map((v: any) => (
@@ -130,21 +130,21 @@ export function PriceComparisonPage() {
             </div>
             <form onSubmit={handleTrackProduct} className="lg:col-span-5 flex items-end gap-2">
               <div className="flex-1">
-                <label className="block font-semibold text-[#20252D] mb-1">Set Target Price Alert</label>
+                <label className="block font-semibold text-[#20252D] mb-1.5">Set Target Price Alert</label>
                 <input
                   type="number"
                   step="0.01"
                   value={targetPrice}
                   onChange={(e) => setTargetPrice(e.target.value)}
                   placeholder="Optional target price"
-                  className="w-full px-3 py-2 border border-[#E4E7EC] rounded"
+                  className="w-full px-3.5 py-2.5 border border-[#E4E7EC] rounded"
                 />
               </div>
               <button
                 type="submit"
-                className="btn-primary px-3.5 py-2 inline-flex items-center gap-1.5 shrink-0"
+                className="btn-primary px-4 py-2.5 inline-flex items-center gap-1.5 shrink-0"
               >
-                <BellRing className="w-3.5 h-3.5" /> Save & Alert
+                <BellRing className="w-4 h-4" /> Save & Alert
               </button>
             </form>
           </div>

@@ -99,21 +99,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-[#F5F6F8] text-[#20252D]">
       {/* Primary Marketplace Header */}
       <header className="bg-white border-b border-[#E4E7EC] sticky top-0 z-30">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: OPINTRIA Wordmark + Symbol */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="md:hidden p-1.5 border border-[#E4E7EC] rounded text-[#20252D]"
+              className="md:hidden p-2 border border-[#E4E7EC] rounded text-[#20252D]"
               aria-label="Toggle navigation"
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             <Link to="/dashboard" className="flex items-center gap-2.5">
               <svg
-                width="30"
-                height="30"
+                width="34"
+                height="34"
                 viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -135,8 +135,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 />
               </svg>
               <div className="leading-none">
-                <span className="text-base font-bold tracking-tight text-[#20252D]">OPINTRIA</span>
-                <span className="hidden sm:block text-[10px] font-medium text-[#697586]">
+                <span className="text-lg font-bold tracking-tight text-[#20252D]">OPINTRIA</span>
+                <span className="hidden sm:block text-[11px] font-medium text-[#697586] mt-0.5">
                   Review & Price Comparison
                 </span>
               </div>
@@ -146,7 +146,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {/* Centre: Global Product / Review Search */}
           <form onSubmit={handleSearchSubmit} className="flex-1 max-w-2xl relative hidden sm:block">
             <div className="flex items-center border border-[#E4E7EC] rounded bg-[#F5F6F8] focus-within:bg-white focus-within:border-[#2457D6]">
-              <Search className="w-4 h-4 text-[#697586] ml-3 shrink-0" />
+              <Search className="w-4 h-4 text-[#697586] ml-3.5 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -154,11 +154,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by product, brand, model, review or marketplace..."
-                className="w-full px-3 py-1.5 text-xs bg-transparent focus:outline-none text-[#20252D] placeholder:text-[#697586]"
+                className="w-full px-3 py-2 text-sm bg-transparent focus:outline-none text-[#20252D] placeholder:text-[#697586]"
               />
               <button
                 type="submit"
-                className="px-3.5 py-1.5 bg-[#2457D6] hover:bg-[#1D47B3] text-white text-xs font-semibold rounded-r transition-colors"
+                className="px-4 py-2 bg-[#2457D6] hover:bg-[#1D47B3] text-white text-sm font-semibold rounded-r transition-colors"
               >
                 Search
               </button>
@@ -255,13 +255,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 setNotifOpen(false);
                 setAccountOpen(false);
               }}
-              className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#20252D] hover:bg-[#F5F6F8] rounded"
+              className="relative inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8] rounded"
               aria-label="Saved products"
             >
               <Bookmark className="w-4 h-4 text-[#697586]" />
               <span className="hidden lg:inline">Saved</span>
               {(trackedData?.items?.length ?? 0) > 0 && (
-                <span className="px-1.5 bg-[#2457D6] text-white text-[10px] font-bold rounded-full">
+                <span className="px-1.5 bg-[#2457D6] text-white text-[11px] font-bold rounded-full">
                   {trackedData?.items?.length}
                 </span>
               )}
@@ -299,10 +299,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 setSavedOpen(false);
                 setAccountOpen(false);
               }}
-              className="relative p-2 text-[#697586] hover:text-[#20252D] hover:bg-[#F5F6F8] rounded"
+              className="relative p-2.5 text-[#697586] hover:text-[#20252D] hover:bg-[#F5F6F8] rounded"
               aria-label="Notifications"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4.5 h-4.5" />
               {(notifData?.unread_count ?? 0) > 0 && (
                 <span className="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold bg-[#D94343] text-white rounded-full flex items-center justify-center">
                   {notifData?.unread_count}
@@ -343,11 +343,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 setNotifOpen(false);
                 setSavedOpen(false);
               }}
-              className="inline-flex items-center gap-1.5 pl-2 pr-2 py-1.5 border border-[#E4E7EC] rounded text-xs font-medium text-[#20252D] hover:bg-[#F5F6F8]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E4E7EC] rounded text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8]"
             >
-              <User className="w-3.5 h-3.5 text-[#2457D6]" />
+              <User className="w-4 h-4 text-[#2457D6]" />
               <span className="hidden sm:inline">Account</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#697586]" />
+              <ChevronDown className="w-4 h-4 text-[#697586]" />
             </button>
 
             {accountOpen && (
@@ -407,16 +407,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Slim Secondary Navigation Strip */}
+        {/* Secondary Navigation Strip */}
         <div className="bg-white border-t border-[#E4E7EC] hidden md:block">
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 flex items-center justify-between h-10 text-xs overflow-x-auto">
-            <nav className="flex items-center gap-1 whitespace-nowrap">
+          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 flex items-center justify-between h-12 text-sm overflow-x-auto">
+            <nav className="flex items-center gap-2 whitespace-nowrap">
               {SECONDARY_NAV.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `px-3 py-2 font-medium border-b-2 whitespace-nowrap transition-colors ${
+                    `px-4 py-3 font-semibold border-b-2 whitespace-nowrap transition-colors ${
                       isActive
                         ? "border-[#2457D6] text-[#2457D6]"
                         : "border-transparent text-[#697586] hover:text-[#20252D]"
@@ -430,7 +430,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <NavLink
                   to="/investigations"
                   className={({ isActive }) =>
-                    `px-3 py-2 font-medium border-b-2 whitespace-nowrap transition-colors ${
+                    `px-4 py-3 font-semibold border-b-2 whitespace-nowrap transition-colors ${
                       isActive
                         ? "border-[#2457D6] text-[#2457D6]"
                         : "border-transparent text-[#697586] hover:text-[#20252D]"

@@ -13,7 +13,7 @@ import {
   Star,
   ZoomIn,
 } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { ProductVisual } from "../components/ProductVisual";
 import { ReviewCard, ReviewCardItem } from "../components/ReviewCard";
 
@@ -408,14 +408,16 @@ export function ProductDetailPage() {
         <div className="p-5 sm:p-6 border-b border-[#E4E7EC] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-[#20252D]">Customer Reviews & Authenticity Evidence</h2>
-              <p className="text-xs text-[#697586]">
+              <h2 className="text-xl font-bold text-[#20252D]">Customer Reviews & Authenticity Evidence</h2>
+              <p className="text-sm text-[#697586]">
                 Click any star bar or topic chip to filter reviews. Expand any review to inspect OPINTRIA evidence.
               </p>
             </div>
-            <Link to="/review-analyzer" className="btn-outline px-3 py-1.5 text-xs">
-              + Analyze New Review
-            </Link>
+            {Boolean(getAuthToken()) && (
+              <Link to="/review-analyzer" className="btn-outline px-3.5 py-2 text-sm">
+                + Analyze New Review
+              </Link>
+            )}
           </div>
 
           {/* Review Summary + Interactive Rating Bars */}
@@ -487,7 +489,7 @@ export function ProductDetailPage() {
                         key={t.topic}
                         type="button"
                         onClick={() => setSelectedTopic((cur) => (cur === t.keyword ? "" : t.keyword))}
-                        className={`px-2.5 py-1 text-xs border rounded transition-colors ${
+                        className={`px-3 py-1.5 text-sm border rounded transition-colors ${
                           active
                             ? "bg-[#2457D6] text-white border-[#2457D6]"
                             : "bg-[#F5F6F8] text-[#20252D] border-[#E4E7EC] hover:border-[#2457D6]"
@@ -503,8 +505,8 @@ export function ProductDetailPage() {
           </div>
 
           {/* Review Filters Strip */}
-          <div className="pt-3 border-t border-[#E4E7EC] flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="pt-4 border-t border-[#E4E7EC] flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -514,7 +516,7 @@ export function ProductDetailPage() {
                   setSuspiciousOnly(false);
                   setSelectedTopic("");
                 }}
-                className={`px-2.5 py-1 rounded border ${
+                className={`px-3.5 py-2 rounded border ${
                   !ratingFilter && !verifiedOnly && !sentimentFilter && !suspiciousOnly && !selectedTopic
                     ? "bg-[#20252D] text-white border-[#20252D]"
                     : "bg-white text-[#20252D] border-[#E4E7EC]"
@@ -525,16 +527,16 @@ export function ProductDetailPage() {
               <button
                 type="button"
                 onClick={() => setVerifiedOnly((v) => !v)}
-                className={`px-2.5 py-1 rounded border inline-flex items-center gap-1 ${
+                className={`px-3.5 py-2 rounded border inline-flex items-center gap-1.5 ${
                   verifiedOnly ? "bg-[#198754] text-white border-[#198754]" : "bg-white text-[#20252D] border-[#E4E7EC]"
                 }`}
               >
-                <CheckCircle2 className="w-3 h-3" /> Verified purchases
+                <CheckCircle2 className="w-4 h-4" /> Verified purchases
               </button>
               <button
                 type="button"
                 onClick={() => setSentimentFilter((s) => (s === "positive" ? "" : "positive"))}
-                className={`px-2.5 py-1 rounded border ${
+                className={`px-3.5 py-2 rounded border ${
                   sentimentFilter === "positive" ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white text-[#20252D] border-[#E4E7EC]"
                 }`}
               >
@@ -543,7 +545,7 @@ export function ProductDetailPage() {
               <button
                 type="button"
                 onClick={() => setSentimentFilter((s) => (s === "negative" ? "" : "negative"))}
-                className={`px-2.5 py-1 rounded border ${
+                className={`px-3.5 py-2 rounded border ${
                   sentimentFilter === "negative" ? "bg-[#D94343] text-white border-[#D94343]" : "bg-white text-[#20252D] border-[#E4E7EC]"
                 }`}
               >
@@ -552,7 +554,7 @@ export function ProductDetailPage() {
               <button
                 type="button"
                 onClick={() => setSuspiciousOnly((v) => !v)}
-                className={`px-2.5 py-1 rounded border ${
+                className={`px-3.5 py-2 rounded border ${
                   suspiciousOnly ? "bg-[#E99A20] text-white border-[#E99A20]" : "bg-white text-[#20252D] border-[#E4E7EC]"
                 }`}
               >
@@ -562,19 +564,19 @@ export function ProductDetailPage() {
 
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#697586] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#697586] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={reviewSearch}
                   onChange={(e) => setReviewSearch(e.target.value)}
                   placeholder="Search inside reviews..."
-                  className="pl-7 pr-2.5 py-1 border border-[#E4E7EC] rounded bg-[#F5F6F8] focus:bg-white focus:outline-none"
+                  className="pl-9 pr-3 py-2 border border-[#E4E7EC] rounded bg-[#F5F6F8] focus:bg-white focus:outline-none"
                 />
               </div>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-2.5 py-1 border border-[#E4E7EC] rounded bg-white"
+                className="px-3.5 py-2 border border-[#E4E7EC] rounded bg-white"
               >
                 <option value="retrieved_at">Most recent</option>
                 <option value="helpful_votes">Most helpful</option>

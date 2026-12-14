@@ -169,15 +169,15 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSearch} className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+        <form onSubmit={handleSearch} className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-3 text-sm">
           <div className="md:col-span-6 relative flex items-center border border-[#E4E7EC] rounded bg-[#F5F6F8] focus-within:bg-white focus-within:border-[#2457D6]">
-            <Search className="w-4 h-4 text-[#697586] ml-3 shrink-0" />
+            <Search className="w-4 h-4 text-[#697586] ml-3.5 shrink-0" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Product name, model, GTIN, marketplace link, or Ctrl+V screenshot..."
-              className="w-full px-3 py-2.5 bg-transparent focus:outline-none text-[#20252D]"
+              className="w-full px-3 py-3 bg-transparent focus:outline-none text-[#20252D]"
             />
           </div>
 
@@ -185,7 +185,7 @@ export function DashboardPage() {
             value={selectedMarketplace}
             onChange={(e) => setSelectedMarketplace(e.target.value)}
             aria-label="Filter by marketplace"
-            className="md:col-span-2 px-3 py-2.5 border border-[#E4E7EC] rounded bg-white text-[#20252D]"
+            className="md:col-span-2 px-3 py-3 border border-[#E4E7EC] rounded bg-white text-[#20252D]"
           >
             <option value="">All Stores</option>
             {(sourcesData?.items || []).map((m: any) => (
@@ -198,7 +198,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="md:col-span-2 btn-outline px-3 py-2.5 inline-flex items-center justify-center gap-1.5"
+            className="md:col-span-2 btn-outline px-3.5 py-3 inline-flex items-center justify-center gap-2"
           >
             <Camera className="w-4 h-4 text-[#2457D6]" /> Screenshot
           </button>
@@ -214,7 +214,7 @@ export function DashboardPage() {
             }}
           />
 
-          <button type="submit" className="md:col-span-2 px-4 py-2.5 btn-primary text-xs">
+          <button type="submit" className="md:col-span-2 px-4 py-3 btn-primary text-sm">
             Compare Reviews
           </button>
         </form>
@@ -320,13 +320,13 @@ export function DashboardPage() {
 
         {/* Category Filter Strip */}
         {categories.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-[#E4E7EC] flex flex-wrap items-center gap-1.5 text-xs">
+          <div className="mt-5 pt-4 border-t border-[#E4E7EC] flex flex-wrap items-center gap-2 text-sm">
             <button
               type="button"
               onClick={() => setSelectedCategory("")}
-              className={`px-3 py-1 rounded border transition-colors ${
+              className={`px-3.5 py-2 rounded border transition-colors ${
                 selectedCategory === ""
-                  ? "bg-[#2457D6] text-white border-[#2457D6] font-medium"
+                  ? "bg-[#2457D6] text-white border-[#2457D6] font-semibold"
                   : "bg-[#F5F6F8] text-[#20252D] border-[#E4E7EC] hover:border-[#2457D6]"
               }`}
             >
@@ -337,9 +337,9 @@ export function DashboardPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat === selectedCategory ? "" : cat)}
-                className={`px-3 py-1 rounded border transition-colors ${
+                className={`px-3.5 py-2 rounded border transition-colors ${
                   selectedCategory === cat
-                    ? "bg-[#2457D6] text-white border-[#2457D6] font-medium"
+                    ? "bg-[#2457D6] text-white border-[#2457D6] font-semibold"
                     : "bg-white text-[#20252D] border-[#E4E7EC] hover:border-[#2457D6]"
                 }`}
               >
@@ -459,18 +459,18 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="mt-3.5 pt-3 border-t border-[#E4E7EC] grid grid-cols-2 gap-2 text-xs">
+                  <div className="mt-3.5 pt-3 border-t border-[#E4E7EC] grid grid-cols-2 gap-2.5 text-sm">
                     <Link
                       to={`/price-comparison?product_id=${p.id}`}
-                      className="btn-outline py-1.5 px-2 text-center inline-flex items-center justify-center gap-1"
+                      className="btn-outline py-2 px-3 text-center inline-flex items-center justify-center gap-1.5"
                     >
-                      <GitCompare className="w-3.5 h-3.5 text-[#2457D6]" /> Compare
+                      <GitCompare className="w-4 h-4 text-[#2457D6]" /> Compare
                     </Link>
                     <Link
                       to={`/products/${p.id}`}
-                      className="btn-primary py-1.5 px-2 text-center inline-flex items-center justify-center gap-1"
+                      className="btn-primary py-2 px-3 text-center inline-flex items-center justify-center gap-1.5"
                     >
-                      <MessageSquareText className="w-3.5 h-3.5" /> Reviews
+                      <MessageSquareText className="w-4 h-4" /> Reviews
                     </Link>
                   </div>
                 </div>

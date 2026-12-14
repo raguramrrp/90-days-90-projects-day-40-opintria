@@ -43,20 +43,20 @@ export function ReviewExplorerPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold text-[#20252D]">Customer Reviews & Evidence Explorer</h1>
-          <p className="text-xs text-[#697586] mt-0.5">
+          <h1 className="text-2xl font-bold text-[#20252D]">Customer Reviews & Evidence Explorer</h1>
+          <p className="text-sm text-[#697586] mt-0.5">
             Browse verified customer feedback across marketplaces and expand any review to inspect authenticity evidence
           </p>
         </div>
         {Boolean(getAuthToken()) && (
-          <Link to="/review-analyzer" className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
-            <Plus className="w-3.5 h-3.5" /> Analyze Review / Upload CSV
+          <Link to="/review-analyzer" className="btn-primary px-4 py-2.5 text-sm inline-flex items-center gap-1.5">
+            <Plus className="w-4 h-4" /> Analyze Review / Upload CSV
           </Link>
         )}
       </div>
 
       {/* Filter Bar */}
-      <div className="surface-panel p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+      <div className="surface-panel p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-sm">
         <input
           type="text"
           value={search}
@@ -65,7 +65,7 @@ export function ReviewExplorerPage() {
             setPage(1);
           }}
           placeholder="Search review text or product..."
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded"
         />
         <select
           value={marketplace}
@@ -73,7 +73,7 @@ export function ReviewExplorerPage() {
             setMarketplace(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Marketplaces</option>
           {(sources?.items || []).map((m: any) => (
@@ -88,7 +88,7 @@ export function ReviewExplorerPage() {
             setRating(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Star Ratings</option>
           <option value="5">5 Stars</option>
@@ -103,7 +103,7 @@ export function ReviewExplorerPage() {
             setRiskCategory(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Risk Levels</option>
           <option value="Low Risk">Low Risk</option>
@@ -117,7 +117,7 @@ export function ReviewExplorerPage() {
             setSentiment(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="">All Sentiments</option>
           <option value="positive">Positive</option>
@@ -127,7 +127,7 @@ export function ReviewExplorerPage() {
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="px-3 py-1.5 border border-[#E4E7EC] rounded bg-white"
+          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
         >
           <option value="retrieved_at">Sort: Most Recent</option>
           <option value="helpful_votes">Sort: Most Helpful</option>
