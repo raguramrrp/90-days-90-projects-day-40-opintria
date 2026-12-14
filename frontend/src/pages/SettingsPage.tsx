@@ -32,6 +32,7 @@ export function SettingsPage() {
       setTokenState(res.access_token);
       setPassword("");
       setAuthMsg(`Signed in as ${res.user.email} (${res.user.role}).`);
+      queryClient.invalidateQueries({ queryKey: ["auth-me-nav"] });
     } catch (err) {
       setAuthMsg((err as Error).message);
     }
@@ -41,6 +42,7 @@ export function SettingsPage() {
     setAuthToken(null);
     setTokenState(null);
     setAuthMsg("Signed out.");
+    queryClient.invalidateQueries({ queryKey: ["auth-me-nav"] });
   };
 
   const handlePurge = async () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckCircle2, ChevronDown, ChevronUp, ShieldAlert, Star, ThumbsUp } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 
 export interface ReviewCardItem {
   id: number;
@@ -152,13 +152,15 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
               {Math.max(0, 100 - Math.round(score))}/100
               {review.confidence != null && ` · Model Confidence: ${Math.round(review.confidence * 100)}%`}
             </div>
-            <button
-              type="button"
-              onClick={handleOpenInvestigation}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E4E7EC] text-[#D94343] hover:bg-red-50 rounded font-medium"
-            >
-              <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
-            </button>
+            {Boolean(getAuthToken()) && (
+              <button
+                type="button"
+                onClick={handleOpenInvestigation}
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E4E7EC] text-[#D94343] hover:bg-red-50 rounded font-medium"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -11,18 +11,17 @@ import {
   Menu,
   Search,
   Settings,
-  ShieldCheck,
+  ShieldAlert,
   User,
   X,
 } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 
 const SECONDARY_NAV = [
   { to: "/dashboard", label: "Discover" },
   { to: "/reviews", label: "Reviews" },
   { to: "/price-comparison", label: "Compare Prices" },
   { to: "/trust-intelligence", label: "Trust Intelligence" },
-  { to: "/investigations", label: "Investigations" },
 ];
 
 function loadRecentSearches(): string[] {
@@ -62,6 +61,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
     queryKey: ["tracked-products"],
     queryFn: () => apiFetch<{ items: any[] }>("/tracked-products"),
   });
+
+  const hasToken = Boolean(getAuthToken());
+  const { data: currentUser } = useQuery({
+    queryKey: ["auth-me-nav", hasToken],
+    queryFn: () => apiFetch<any>("/auth/me"),
+    enabled: hasToken,
+  });
+  const isManager = Boolean(currentUser);
 
   const saveRecentSearch = (term: string) => {
     const clean = term.trim();
@@ -345,41 +352,55 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             {accountOpen && (
               <div className="absolute right-0 top-11 w-56 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 py-1.5 text-xs">
-                <Link
-                  to="/review-analyzer"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
-                >
-                  <FileSearch className="w-3.5 h-3.5 text-[#2457D6]" /> Review Analyzer
-                </Link>
-                <Link
-                  to="/reviewer-intelligence"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
-                >
-                  <User className="w-3.5 h-3.5 text-[#697586]" /> Reviewer Intelligence
-                </Link>
-                <Link
-                  to="/reports"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
-                >
-                  <FileBarChart className="w-3.5 h-3.5 text-[#697586]" /> Reports & Exports
-                </Link>
-                <Link
-                  to="/data-sources"
-                  onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
-                >
-                  <Database className="w-3.5 h-3.5 text-[#697586]" /> Data Sources
-                </Link>
-                <div className="my-1 border-t border-[#E4E7EC]" />
+                {isManager ? (
+                  <>
+                    <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[#697586]">
+                      App Manager Tools
+                    </div>
+                    <Link
+                      to="/investigations"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5 text-[#D94343]" /> Investigations
+                    </Link>
+                    <Link
+                      to="/review-analyzer"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                    >
+                      <FileSearch className="w-3.5 h-3.5 text-[#2457D6]" /> Analyze Review
+                    </Link>
+                    <Link
+                      to="/reviewer-intelligence"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                    >
+                      <User className="w-3.5 h-3.5 text-[#697586]" /> Reviewer Intelligence
+                    </Link>
+                    <Link
+                      to="/reports"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                    >
+                      <FileBarChart className="w-3.5 h-3.5 text-[#697586]" /> Reports
+                    </Link>
+                    <Link
+                      to="/data-sources"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                    >
+                      <Database className="w-3.5 h-3.5 text-[#697586]" /> Data Sources
+                    </Link>
+                    <div className="my-1 border-t border-[#E4E7EC]" />
+                  </>
+                ) : null}
                 <Link
                   to="/settings"
                   onClick={() => setAccountOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
                 >
-                  <Settings className="w-3.5 h-3.5 text-[#697586]" /> Settings & Auth
+                  <Settings className="w-3.5 h-3.5 text-[#697586]" /> {isManager ? "Settings & Account" : "Manager Sign In"}
                 </Link>
               </div>
             )}
@@ -405,18 +426,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </NavLink>
               ))}
+              {isManager && (
+                <NavLink
+                  to="/investigations"
+                  className={({ isActive }) =>
+                    `px-3 py-2 font-medium border-b-2 whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "border-[#2457D6] text-[#2457D6]"
+                        : "border-transparent text-[#697586] hover:text-[#20252D]"
+                    }`
+                  }
+                >
+                  Investigations
+                </NavLink>
+              )}
             </nav>
-            <div className="flex items-center gap-4 text-[#697586] whitespace-nowrap shrink-0 pl-4">
-              <Link to="/review-analyzer" className="hover:text-[#2457D6]">
-                Analyze Review
-              </Link>
-              <Link to="/data-sources" className="hover:text-[#2457D6]">
-                Data Sources
-              </Link>
-              <Link to="/reports" className="hover:text-[#2457D6]">
-                Reports
-              </Link>
-            </div>
+            {isManager && (
+              <div className="flex items-center gap-4 text-[#697586] whitespace-nowrap shrink-0 pl-4">
+                <Link to="/review-analyzer" className="hover:text-[#2457D6]">
+                  Analyze Review
+                </Link>
+                <Link to="/data-sources" className="hover:text-[#2457D6]">
+                  Data Sources
+                </Link>
+                <Link to="/reports" className="hover:text-[#2457D6]">
+                  Reports
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -450,20 +487,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </NavLink>
               ))}
-              <Link
-                to="/review-analyzer"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
-              >
-                Analyze Review
-              </Link>
-              <Link
-                to="/data-sources"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
-              >
-                Data Sources
-              </Link>
+              {isManager && (
+                <>
+                  <Link
+                    to="/investigations"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
+                  >
+                    Investigations
+                  </Link>
+                  <Link
+                    to="/review-analyzer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
+                  >
+                    Analyze Review
+                  </Link>
+                  <Link
+                    to="/data-sources"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-2.5 py-2 rounded bg-[#F5F6F8] text-[#20252D] font-medium"
+                  >
+                    Data Sources
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

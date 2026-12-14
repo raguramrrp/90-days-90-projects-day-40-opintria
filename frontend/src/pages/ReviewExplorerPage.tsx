@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { FolderSearch, Plus } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
 import { ReviewCard, ReviewCardItem } from "../components/ReviewCard";
 
@@ -48,9 +48,11 @@ export function ReviewExplorerPage() {
             Browse verified customer feedback across marketplaces and expand any review to inspect authenticity evidence
           </p>
         </div>
-        <Link to="/review-analyzer" className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
-          <Plus className="w-3.5 h-3.5" /> Analyze Review / Upload CSV
-        </Link>
+        {Boolean(getAuthToken()) && (
+          <Link to="/review-analyzer" className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5" /> Analyze Review / Upload CSV
+          </Link>
+        )}
       </div>
 
       {/* Filter Bar */}
