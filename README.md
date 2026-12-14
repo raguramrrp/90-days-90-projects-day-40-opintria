@@ -190,4 +190,4 @@ OPINTRIA builds upon open-source software ecosystems, including:
 
 ## License
 
-MIT License — Copyright (c) 2026 Raguram (`raguramrrp`) & OPINTRIA Contributors. See [LICENSE](LICENSE) for full license text.
+MIT License — Copyright (c) 2026 RaguRam (`raguramrrp`) & OPINTRIA Contributors. See [LICENSE](LICENSE) for full license text.
