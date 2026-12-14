@@ -104,11 +104,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
-            <Link to="/dashboard" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-[#2457D6] flex items-center justify-center relative">
-                <ShieldCheck className="w-4 h-4 text-white" />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#F5A623] border-2 border-white" />
-              </div>
+            <Link to="/dashboard" className="flex items-center gap-2.5">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 32 32"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <path
+                  d="M16 3L27 7.5V15.5C27 22.1 22.3 27.6 16 29.5C9.7 27.6 5 22.1 5 15.5V7.5L16 3Z"
+                  stroke="#2457D6"
+                  strokeWidth="2.4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M11.2 16.2L14.5 19.5L21.2 12.5"
+                  stroke="#F5A623"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
               <div className="leading-none">
                 <span className="text-base font-bold tracking-tight text-[#20252D]">OPINTRIA</span>
                 <span className="hidden sm:block text-[10px] font-medium text-[#697586]">

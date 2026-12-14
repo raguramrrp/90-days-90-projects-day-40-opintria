@@ -47,10 +47,10 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
 
   const indicatorLabel =
     score >= 60
-      ? "Suspicious patterns detected"
+      ? "Check review"
       : score >= 30
-        ? "Patterns require review"
-        : "Low-risk authentic profile";
+        ? "Needs review"
+        : "Trusted";
 
   const handleOpenInvestigation = async () => {
     const inv = await apiFetch<{ id: number }>("/investigations", {
@@ -93,11 +93,10 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${badgeStyle}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border rounded transition-colors ${badgeStyle}`}
         >
           <span>{indicatorLabel}</span>
-          <span className="font-bold">({Math.round(score)}/100)</span>
-          {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
       </div>
 
