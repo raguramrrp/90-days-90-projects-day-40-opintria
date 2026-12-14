@@ -19,7 +19,6 @@ import { apiFetch } from "../api/client";
 
 const SECONDARY_NAV = [
   { to: "/dashboard", label: "Discover" },
-  { to: "/products", label: "Products" },
   { to: "/reviews", label: "Reviews" },
   { to: "/price-comparison", label: "Compare Prices" },
   { to: "/trust-intelligence", label: "Trust Intelligence" },
@@ -131,7 +130,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="leading-none">
                 <span className="text-base font-bold tracking-tight text-[#20252D]">OPINTRIA</span>
                 <span className="hidden sm:block text-[10px] font-medium text-[#697586]">
-                  Product & Review Intelligence
+                  Review & Price Comparison
                 </span>
               </div>
             </Link>

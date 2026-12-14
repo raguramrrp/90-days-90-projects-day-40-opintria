@@ -245,6 +245,31 @@ def test_empty_dashboard_and_end_to_end_workflows(client: TestClient):
     pdetail = client.get(f"/api/products/{pid}").json()
     assert len(pdetail["cross_platform_reviews"]) == 2
 
+    # URL & Screenshot Product Lookup
+    url_res = client.post(
+        "/api/products/resolve-lookup",
+        json={"query": "https://www.amazon.in/dp/B09XS7JWHH"},
+    )
+    assert url_res.status_code == 200
+    assert url_res.json()["detected_marketplace"] == "Amazon India"
+    assert url_res.json()["matches"][0]["id"] == pid
+
+    from PIL import Image, ImageDraw, ImageFont
+    shot_buf = io.BytesIO()
+    shot_img = Image.new("RGB", (600, 160), (255, 255, 255))
+    try:
+        fnt = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 36)
+    except Exception:
+        fnt = ImageFont.load_default()
+    ImageDraw.Draw(shot_img).text((24, 50), "Sony WH-1000XM5", fill=(0, 0, 0), font=fnt)
+    shot_img.save(shot_buf, format="PNG")
+    shot_res = client.post(
+        "/api/products/resolve-screenshot",
+        files={"file": ("sony-wh-1000xm5.png", shot_buf.getvalue(), "image/png")},
+    )
+    assert shot_res.status_code == 200
+    assert len(shot_res.json()["matches"]) >= 1
+
     # Reviewer Intelligence
     revs_list = client.get("/api/reviewers").json()
     assert revs_list["total"] == 4

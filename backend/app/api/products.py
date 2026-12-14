@@ -3,12 +3,14 @@ from datetime import datetime, timezone
 from statistics import median
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.services.product_lookup import extract_text_from_screenshot, search_catalog_by_text_or_url
 from app.matching.identity import extract_variant_attributes, match_product_identity
 from app.models.entities import (
     Marketplace,
@@ -595,3 +597,45 @@ def untrack_product(product_id: int, db: Session = Depends(get_db)):
     if not deleted:
         raise HTTPException(status_code=404, detail="Tracked product not found")
     return {"status": "removed", "product_id": product_id}
+
+
+class LookupQueryRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=1000)
+
+
+@router.post("/products/resolve-lookup")
+def resolve_product_lookup(payload: LookupQueryRequest, db: Session = Depends(get_db)):
+    return search_catalog_by_text_or_url(db, payload.query)
+
+
+@router.post("/products/resolve-screenshot")
+async def resolve_product_screenshot(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    filename = (file.filename or "screenshot.png").lower()
+    allowed_exts = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+    ext = next((e for e in allowed_exts if filename.endswith(e)), None)
+    if not ext:
+        raise HTTPException(status_code=400, detail="Supported image formats: PNG, JPG, JPEG, WEBP, BMP.")
+
+    content = await file.read()
+    if len(content) > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail="Image exceeds maximum upload size.")
+
+    ocr_res = extract_text_from_screenshot(content, suffix=ext)
+    extracted_text = ocr_res.get("extracted_text", "")
+    fallback_name = filename.rsplit(".", 1)[0].replace("-", " ").replace("_", " ")
+    generic_names = {"image", "screenshot", "capture", "paste", "blob", "photo"}
+
+    lookup = search_catalog_by_text_or_url(db, extracted_text) if extracted_text else {"matches": []}
+    if not lookup.get("matches") and fallback_name.strip() and fallback_name.strip() not in generic_names:
+        lookup = search_catalog_by_text_or_url(db, fallback_name)
+
+    return {
+        "ocr_engine": ocr_res.get("ocr_engine"),
+        "extracted_text": extracted_text,
+        "detected_query": (extracted_text[:120] if extracted_text else fallback_name),
+        "matches": lookup.get("matches", []),
+        "error": ocr_res.get("error"),
+    }

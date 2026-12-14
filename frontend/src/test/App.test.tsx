@@ -37,13 +37,13 @@ describe("OPINTRIA Marketplace UI", () => {
 
     renderApp("/dashboard");
     expect(screen.getByText("OPINTRIA")).toBeInTheDocument();
-    expect(screen.getByText("Find a product. Understand its reviews. Compare its real value.")).toBeInTheDocument();
+    expect(screen.getByText("Find a product. Compare its reviews and prices across stores.")).toBeInTheDocument();
     expect(screen.getByText("Discover")).toBeInTheDocument();
     expect(screen.getByText("Compare Prices")).toBeInTheDocument();
     expect(screen.getByText("Trust Intelligence")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("No Products Found in Catalog")).toBeInTheDocument();
+      expect(screen.getByText("No Matching Products Found")).toBeInTheDocument();
     });
   });
 
