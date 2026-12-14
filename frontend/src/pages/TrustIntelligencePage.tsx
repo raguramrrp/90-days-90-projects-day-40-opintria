@@ -11,8 +11,9 @@ export function TrustIntelligencePage() {
   const initialProductId = searchParams.get("product_id") || "";
   const [selectedProductId, setSelectedProductId] = useState(initialProductId);
   const [selectedVariantId, setSelectedVariantId] = useState("");
+  const isManager = Boolean(getAuthToken());
 
-  const { data: products } = useQuery({
+  const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["trust-products-list"],
     queryFn: () => apiFetch<{ items: any[] }>("/products"),
   });
@@ -52,13 +53,15 @@ export function TrustIntelligencePage() {
         )}
       </div>
 
-      {!products?.items?.length ? (
+      {productsLoading ? (
+        <div className="surface-panel p-6 text-sm text-[#697586]">Loading products...</div>
+      ) : !products?.items?.length ? (
         <EmptyState
           icon={GitCompare}
           title="No Products Available for Comparison"
-          description="Import product listings or analyze reviews first to compare review integrity across marketplaces."
-          actionLabel="Import Catalog Feed"
-          actionTo="/data-sources"
+          description="Search or add products first to compare buyer ratings and feedback across stores."
+          actionLabel={isManager ? "Import Catalog Feed" : "Go to Discover"}
+          actionTo={isManager ? "/data-sources" : "/dashboard"}
         />
       ) : (
         <>
@@ -124,15 +127,28 @@ export function TrustIntelligencePage() {
                     </div>
                   </div>
                   <div className="text-right text-xs">
-                    <div className="text-[#697586]">OPINTRIA Overall Trust</div>
+                    <div className="text-[#697586]">
+                      {isManager ? "OPINTRIA Overall Trust" : "Verified Buyer Rating"}
+                    </div>
                     <div className="text-lg font-bold text-[#2457D6] inline-flex items-center gap-1">
                       <ShieldCheck className="w-4 h-4" />
-                      {detail.trust_assessment.overall_trust_score != null
-                        ? `${detail.trust_assessment.overall_trust_score}/100`
-                        : "No Reviews"}
+                      {isManager
+                        ? detail.trust_assessment.overall_trust_score != null
+                          ? `${detail.trust_assessment.overall_trust_score}/100`
+                          : "No Reviews"
+                        : detail.insights?.verified_adjusted_rating != null
+                          ? `${detail.insights.verified_adjusted_rating} ★`
+                          : "No Reviews"}
                     </div>
                   </div>
                 </div>
+
+                {detail.insights?.trust_notice && (
+                  <div className="p-3.5 bg-[#E99A20]/10 border border-[#E99A20]/30 rounded flex items-center gap-2.5 text-sm text-[#20252D]">
+                    <AlertTriangle className="w-4 h-4 text-[#E99A20] shrink-0" />
+                    <span>{detail.insights.trust_notice}</span>
+                  </div>
+                )}
 
                 {/* Aligned Marketplace Panels */}
                 {detail.cross_platform_reviews.length === 0 ? (
@@ -178,10 +194,12 @@ export function TrustIntelligencePage() {
                                 {panel.verified_purchase_pct != null ? `${panel.verified_purchase_pct}%` : "Unavailable"}
                               </strong>
                             </span>
-                            <span>
-                              Suspicious share:{" "}
-                              <strong className="text-[#D94343]">{panel.suspicious_pct}%</strong>
-                            </span>
+                            {isManager && (
+                              <span>
+                                Suspicious share:{" "}
+                                <strong className="text-[#D94343]">{panel.suspicious_pct}%</strong>
+                              </span>
+                            )}
                             <span>
                               Sentiment: <strong className="text-[#20252D]">{pos} pos / {neg} neg</strong>
                             </span>

@@ -4,25 +4,47 @@ import { Link, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
+  MessageSquare,
+  Plus,
   Search,
+  Share2,
   ShieldCheck,
   Star,
+  ThumbsDown,
+  ThumbsUp,
+  Truck,
   ZoomIn,
 } from "lucide-react";
-import { apiFetch, getAuthToken } from "../api/client";
+import { apiFetch, downloadFile, getAuthToken } from "../api/client";
 import { ProductVisual } from "../components/ProductVisual";
 import { ReviewCard, ReviewCardItem } from "../components/ReviewCard";
+import { toggleCompareId, useCompareIds } from "../utils/compareCart";
+import { computePersonalizedPrice, extractAvailableBanks } from "../utils/offerPricing";
 
 export function ProductDetailPage() {
   const { id } = useParams();
+  const isManager = Boolean(getAuthToken());
+  const compareIds = useCompareIds();
   const [variantId, setVariantId] = useState<string>("");
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [showMatchDetails, setShowMatchDetails] = useState(false);
+  const [briefCopied, setBriefCopied] = useState(false);
+
+  // My Real Price Calculator Toggles
+  const [includeCoupons, setIncludeCoupons] = useState(true);
+  const [selectedBanks, setSelectedBanks] = useState<string[]>([]);
+
+  // Grounded Ask-About-Product Q&A
+  const [questionInput, setQuestionInput] = useState("");
+  const [qaResult, setQaResult] = useState<any | null>(null);
+  const [qaLoading, setQaLoading] = useState(false);
 
   // Interactive Review Section Filters
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
@@ -94,10 +116,58 @@ export function ProductDetailPage() {
   if (error || !data) return <div className="surface-panel p-6 text-xs text-[#D94343]">Product not found.</div>;
 
   const offers = priceData?.offers || [];
-  const lowestPrice = priceData?.summary?.lowest_effective_price;
+  const availableBanks = extractAvailableBanks(offers);
+  const personalizedOffers = offers
+    .map((o: any) => ({
+      ...o,
+      personalized: computePersonalizedPrice(o, { includeCoupons, selectedBanks }),
+    }))
+    .sort((a: any, b: any) => a.personalized.price - b.personalized.price);
+  const lowestPrice = personalizedOffers.length ? personalizedOffers[0].personalized.price : null;
   const totalReviews = data.review_overview.total_reviews || 0;
   const dist = data.review_overview.rating_distribution || {};
   const specs = Object.entries(data.product.specifications || {}).filter(([k]) => k !== "gallery");
+  const insights = data.insights || {};
+  const isCompared = compareIds.includes(data.product.id);
+
+  const handleAskQuestion = async (qOverride?: string) => {
+    const q = (qOverride ?? questionInput).trim();
+    if (!q || !id) return;
+    if (qOverride) setQuestionInput(qOverride);
+    setQaLoading(true);
+    try {
+      const res = await apiFetch<any>(`/products/${id}/ask`, {
+        method: "POST",
+        body: JSON.stringify({ question: q }),
+      });
+      setQaResult(res);
+    } finally {
+      setQaLoading(false);
+    }
+  };
+
+  const handleCopyBrief = () => {
+    const verifiedScore = insights.verified_adjusted_rating ?? data.review_overview.average_rating ?? "N/A";
+    const bestOffer = personalizedOffers[0];
+    const priceLine = bestOffer
+      ? `${bestOffer.currency} ${bestOffer.personalized.price.toLocaleString()} at ${bestOffer.marketplace}`
+      : "No store offers recorded";
+    const prosLine = (insights.verified_pros || []).map((p: any) => p.aspect).join(", ") || "See full reviews";
+    const consLine = (insights.product_cons || []).map((c: any) => c.aspect).join(", ") || "None highlighted";
+    const summaryText = [
+      `OPINTRIA Buyer Brief — ${data.product.canonical_name}`,
+      `Verified Buyer Rating: ${verifiedScore}/5 (${totalReviews} reviews)`,
+      `Best Store Price: ${priceLine}`,
+      `Buyers Praise: ${prosLine}`,
+      `Common Complaints: ${consLine}`,
+      insights.trust_notice ? `Note: ${insights.trust_notice}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    navigator.clipboard.writeText(summaryText);
+    setBriefCopied(true);
+    setTimeout(() => setBriefCopied(false), 2000);
+  };
 
   const matchBadge = (() => {
     const statuses = (data.listings || []).map((l: any) => l.match_status);
@@ -221,19 +291,61 @@ export function ProductDetailPage() {
               <h1 className="text-xl font-bold text-[#20252D] mt-1">{data.product.canonical_name}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
                 {data.review_overview.average_rating != null ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#198754] text-white font-bold">
-                    {data.review_overview.average_rating} <Star className="w-3 h-3 fill-white" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#198754] text-white font-bold">
+                    {insights.verified_adjusted_rating ?? data.review_overview.average_rating} <Star className="w-3 h-3 fill-white" />
                   </span>
                 ) : (
                   <span className="text-[#697586]">No platform reviews yet</span>
                 )}
+                {insights.verified_adjusted_rating != null &&
+                  data.review_overview.average_rating != null &&
+                  insights.verified_adjusted_rating !== data.review_overview.average_rating && (
+                    <span className="text-[#697586]">
+                      Verified Buyer Score (raw: {data.review_overview.average_rating}★)
+                    </span>
+                  )}
                 <span className="text-[#697586]">{totalReviews} analyzed review(s)</span>
-                {data.trust_assessment.overall_trust_score != null && (
+                {isManager && data.trust_assessment.overall_trust_score != null && (
                   <span className="inline-flex items-center gap-1 text-[#2457D6] font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Trust {data.trust_assessment.overall_trust_score}/100
                   </span>
                 )}
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleCompareId(data.product.id)}
+                  className={`px-3 py-1.5 text-xs font-medium border rounded inline-flex items-center gap-1.5 ${
+                    isCompared
+                      ? "bg-[#2457D6] text-white border-[#2457D6]"
+                      : "bg-white text-[#20252D] border-[#E4E7EC] hover:border-[#2457D6]"
+                  }`}
+                >
+                  {isCompared ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                  {isCompared ? "Added to Compare" : "Compare Product"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyBrief}
+                  className="btn-outline px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-[#2457D6]" />
+                  {briefCopied ? "Copied Summary!" : "Share Brief"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadFile(
+                      `/products/${data.product.id}/buyer-brief.pdf`,
+                      `opintria_buyer_brief_${data.product.id}.pdf`
+                    )
+                  }
+                  className="btn-outline px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#2457D6]" /> Brief PDF
+                </button>
               </div>
             </div>
 
@@ -311,7 +423,7 @@ export function ProductDetailPage() {
             </div>
           </div>
 
-          {/* RIGHT: Vertical Marketplace Offer Comparison */}
+          {/* RIGHT: Vertical Marketplace Offer Comparison + My Real Price Calculator */}
           <div className="lg:col-span-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#20252D]">Marketplace Offers</h2>
@@ -320,14 +432,65 @@ export function ProductDetailPage() {
               </Link>
             </div>
 
-            {offers.length === 0 ? (
+            {insights.price_signal && insights.price_signal.status !== "unavailable" && (
+              <div
+                className={`px-3 py-2 rounded border text-xs ${
+                  insights.price_signal.status === "buy_now"
+                    ? "bg-[#198754]/10 border-[#198754]/25 text-[#198754]"
+                    : insights.price_signal.status === "wait"
+                      ? "bg-[#E99A20]/10 border-[#E99A20]/30 text-[#B8740B]"
+                      : "bg-[#F5F6F8] border-[#E4E7EC] text-[#697586]"
+                }`}
+              >
+                <strong className="font-semibold">{insights.price_signal.label}:</strong> {insights.price_signal.detail}
+              </div>
+            )}
+
+            {personalizedOffers.length > 0 && (
+              <div className="p-2.5 bg-[#F5F6F8] border border-[#E4E7EC] rounded text-xs space-y-1.5">
+                <div className="font-semibold text-[#20252D]">My Real Price (Select what you have):</div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIncludeCoupons((v) => !v)}
+                    className={`px-2 py-1 rounded border text-[11px] font-medium ${
+                      includeCoupons ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white text-[#20252D] border-[#E4E7EC]"
+                    }`}
+                  >
+                    Store Coupons
+                  </button>
+                  {availableBanks.map((bank) => {
+                    const active = selectedBanks.includes(bank);
+                    return (
+                      <button
+                        key={bank}
+                        type="button"
+                        onClick={() =>
+                          setSelectedBanks((cur) =>
+                            cur.includes(bank) ? cur.filter((b) => b !== bank) : [...cur, bank]
+                          )
+                        }
+                        className={`px-2 py-1 rounded border text-[11px] font-medium ${
+                          active ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white text-[#20252D] border-[#E4E7EC]"
+                        }`}
+                      >
+                        {bank} Card
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {personalizedOffers.length === 0 ? (
               <div className="p-4 bg-[#F5F6F8] border border-[#E4E7EC] rounded text-xs text-[#697586]">
                 No verified marketplace price observations recorded for this selection yet.
               </div>
             ) : (
               <div className="space-y-2.5">
-                {offers.map((o: any) => {
-                  const isLowest = lowestPrice != null && o.effective_price === lowestPrice;
+                {personalizedOffers.map((o: any) => {
+                  const effPrice = o.personalized.price;
+                  const isLowest = lowestPrice != null && effPrice === lowestPrice;
                   const matchingListing = (data.listings || []).find((l: any) => l.id === o.listing_id);
                   const condEntries = Object.entries(o.offer_conditions || {});
 
@@ -344,7 +507,7 @@ export function ProductDetailPage() {
                             {o.marketplace}
                             {isLowest && (
                               <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#198754] text-white rounded">
-                                Lowest Verified
+                                Best For You
                               </span>
                             )}
                           </div>
@@ -354,7 +517,7 @@ export function ProductDetailPage() {
                         </div>
                         <div className="text-right">
                           <div className="text-sm font-bold text-[#20252D]">
-                            {o.currency} {o.effective_price.toLocaleString()}
+                            {o.currency} {effPrice.toLocaleString()}
                           </div>
                           {o.mrp > o.current_price && (
                             <div className="text-[11px] text-[#697586] line-through">
@@ -365,11 +528,11 @@ export function ProductDetailPage() {
                       </div>
 
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[#697586]">
-                        <span>Selling: {o.currency} {o.current_price.toLocaleString()}</span>
+                        <span>Listed: {o.currency} {o.current_price.toLocaleString()}</span>
                         <span>Shipping: {o.shipping === 0 ? "Free" : `${o.currency} ${o.shipping}`}</span>
-                        {o.coupon_discount > 0 && (
+                        {o.personalized.appliedLabel && (
                           <span className="text-[#198754] font-medium">
-                            Coupon: -{o.currency} {o.coupon_discount}
+                            Applied: {o.personalized.appliedLabel}
                           </span>
                         )}
                         <span className="capitalize">{o.availability.replace(/_/g, " ")}</span>
@@ -377,7 +540,7 @@ export function ProductDetailPage() {
 
                       {condEntries.length > 0 && (
                         <div className="text-[11px] text-[#B8740B]">
-                          Offer conditions: {condEntries.map(([k, v]) => `${k}: ${v}`).join(", ")}
+                          Available offer: {condEntries.map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join(", ")}
                         </div>
                       )}
 
@@ -408,27 +571,39 @@ export function ProductDetailPage() {
         <div className="p-5 sm:p-6 border-b border-[#E4E7EC] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xl font-bold text-[#20252D]">Customer Reviews & Authenticity Evidence</h2>
+              <h2 className="text-xl font-bold text-[#20252D]">Customer Reviews & Buyer Summary</h2>
               <p className="text-sm text-[#697586]">
-                Click any star bar or topic chip to filter reviews. Expand any review to inspect OPINTRIA evidence.
+                Click any star rating or topic below to filter real buyer feedback.
               </p>
             </div>
-            {Boolean(getAuthToken()) && (
+            {isManager && (
               <Link to="/review-analyzer" className="btn-outline px-3.5 py-2 text-sm">
                 + Analyze New Review
               </Link>
             )}
           </div>
 
+          {/* Simple Shopper Trust Banner (Shown Only When Triggered) */}
+          {insights.trust_notice && (
+            <div className="p-3.5 bg-[#E99A20]/10 border border-[#E99A20]/30 rounded flex items-center gap-2.5 text-sm text-[#20252D]">
+              <AlertTriangle className="w-4 h-4 text-[#E99A20] shrink-0" />
+              <span>{insights.trust_notice}</span>
+            </div>
+          )}
+
           {/* Review Summary + Interactive Rating Bars */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-4 flex items-center gap-5">
               <div>
                 <div className="text-4xl font-bold text-[#20252D]">
-                  {data.review_overview.average_rating ?? "—"}
+                  {insights.verified_adjusted_rating ?? data.review_overview.average_rating ?? "—"}
                   <span className="text-lg text-[#697586] font-normal"> / 5</span>
                 </div>
-                <div className="text-xs text-[#697586] mt-1">{totalReviews} analyzed review(s)</div>
+                <div className="text-xs text-[#697586] mt-1">
+                  {insights.verified_adjusted_rating != null && insights.verified_adjusted_rating !== data.review_overview.average_rating
+                    ? `Verified buyer rating (raw ${data.review_overview.average_rating}★)`
+                    : `${totalReviews} analyzed review(s)`}
+                </div>
               </div>
               <div className="space-y-1 text-xs border-l border-[#E4E7EC] pl-4">
                 {data.review_overview.verified_purchase_pct != null && (
@@ -441,9 +616,11 @@ export function ProductDetailPage() {
                     {data.review_overview.recommendation_pct}% Rated 4★ or higher
                   </div>
                 )}
-                <div className="text-[#697586]">
-                  Suspicious pattern share: <strong className="text-[#20252D]">{data.review_overview.suspicious_review_pct}%</strong>
-                </div>
+                {isManager && (
+                  <div className="text-[#697586]">
+                    Suspicious pattern share: <strong className="text-[#20252D]">{data.review_overview.suspicious_review_pct}%</strong>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -504,6 +681,152 @@ export function ProductDetailPage() {
             </div>
           </div>
 
+          {/* Plain-English Verified Pros & Cons (Product vs Delivery Splitter) */}
+          {((insights.verified_pros || []).length > 0 ||
+            (insights.product_cons || []).length > 0 ||
+            (insights.delivery_seller_cons || []).length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+              <div className="p-3.5 bg-[#198754]/[0.04] border border-[#198754]/20 rounded space-y-2">
+                <div className="text-sm font-bold text-[#198754] flex items-center gap-1.5">
+                  <ThumbsUp className="w-4 h-4" /> What Verified Buyers Praise
+                </div>
+                {!(insights.verified_pros || []).length ? (
+                  <p className="text-xs text-[#697586]">No verified praise aspects yet.</p>
+                ) : (
+                  <div className="space-y-1.5 text-xs">
+                    {insights.verified_pros.map((pro: any) => (
+                      <button
+                        key={pro.aspect}
+                        type="button"
+                        onClick={() => setSelectedTopic(pro.keyword)}
+                        className="w-full text-left p-2 bg-white border border-[#E4E7EC] hover:border-[#198754] rounded block"
+                      >
+                        <div className="font-semibold text-[#20252D]">
+                          {pro.aspect} ({pro.count})
+                        </div>
+                        <div className="text-[#697586] line-clamp-1 mt-0.5">"{pro.example_quote}"</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3.5 bg-[#D94343]/[0.04] border border-[#D94343]/20 rounded space-y-2">
+                <div className="text-sm font-bold text-[#D94343] flex items-center gap-1.5">
+                  <ThumbsDown className="w-4 h-4" /> Common Product Complaints
+                </div>
+                {!(insights.product_cons || []).length ? (
+                  <p className="text-xs text-[#697586]">No recurring product complaints recorded.</p>
+                ) : (
+                  <div className="space-y-1.5 text-xs">
+                    {insights.product_cons.map((con: any) => (
+                      <button
+                        key={con.aspect}
+                        type="button"
+                        onClick={() => setSelectedTopic(con.keyword)}
+                        className="w-full text-left p-2 bg-white border border-[#E4E7EC] hover:border-[#D94343] rounded block"
+                      >
+                        <div className="font-semibold text-[#20252D]">
+                          {con.aspect} ({con.count})
+                        </div>
+                        <div className="text-[#697586] line-clamp-1 mt-0.5">"{con.example_quote}"</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3.5 bg-[#F5F6F8] border border-[#E4E7EC] rounded space-y-2">
+                <div className="text-sm font-bold text-[#20252D] flex items-center gap-1.5">
+                  <Truck className="w-4 h-4 text-[#E99A20]" /> Seller & Delivery Notes
+                </div>
+                {!(insights.delivery_seller_cons || []).length ? (
+                  <p className="text-xs text-[#697586]">No delivery or packaging issues reported separately.</p>
+                ) : (
+                  <div className="space-y-1.5 text-xs">
+                    {insights.delivery_seller_cons.map((d: any) => (
+                      <button
+                        key={d.aspect}
+                        type="button"
+                        onClick={() => setSelectedTopic(d.keyword)}
+                        className="w-full text-left p-2 bg-white border border-[#E4E7EC] hover:border-[#E99A20] rounded block"
+                      >
+                        <div className="font-semibold text-[#20252D]">
+                          {d.aspect} ({d.count})
+                        </div>
+                        <div className="text-[#697586] line-clamp-1 mt-0.5">"{d.example_quote}"</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Ask About This Product (Grounded Review Q&A) */}
+          <div className="p-4 bg-[#F5F6F8] border border-[#E4E7EC] rounded space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-bold text-[#20252D] flex items-center gap-1.5">
+                <MessageSquare className="w-4 h-4 text-[#2457D6]" /> Ask About This Product
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {(data.topics || []).slice(0, 3).map((t: any) => (
+                  <button
+                    key={t.topic}
+                    type="button"
+                    onClick={() => handleAskQuestion(`How is the ${t.topic.toLowerCase()}?`)}
+                    className="px-2.5 py-1 bg-white border border-[#E4E7EC] hover:border-[#2457D6] rounded text-[#20252D]"
+                  >
+                    How is {t.topic.toLowerCase()}?
+                  </button>
+                ))}
+              </div>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAskQuestion();
+              }}
+              className="flex flex-col sm:flex-row gap-2 text-sm"
+            >
+              <input
+                type="text"
+                value={questionInput}
+                onChange={(e) => setQuestionInput(e.target.value)}
+                placeholder="Ask buyers anything (e.g., How is the battery life? Is it comfortable?)..."
+                className="flex-1 px-3.5 py-2.5 bg-white border border-[#E4E7EC] rounded focus:outline-none focus:border-[#2457D6]"
+              />
+              <button
+                type="submit"
+                disabled={qaLoading || !questionInput.trim()}
+                className="btn-primary px-4 py-2.5 text-sm shrink-0 disabled:opacity-50"
+              >
+                {qaLoading ? "Searching reviews..." : "Ask Reviews"}
+              </button>
+            </form>
+            {qaResult && (
+              <div className="p-3 bg-white border border-[#E4E7EC] rounded space-y-2 text-xs">
+                <div className="font-semibold text-[#20252D]">{qaResult.summary}</div>
+                {(qaResult.excerpts || []).map((ex: any) => (
+                  <div key={ex.review_id} className="p-2.5 bg-[#F5F6F8] border border-[#E4E7EC] rounded">
+                    <div className="flex items-center gap-2 mb-1">
+                      {ex.rating != null && (
+                        <span className="px-1.5 py-0.5 bg-[#198754] text-white font-bold rounded text-[10px]">
+                          {ex.rating}★
+                        </span>
+                      )}
+                      <span className="font-semibold text-[#20252D]">{ex.marketplace_name}</span>
+                      {ex.verified_purchase && (
+                        <span className="text-[#198754] font-medium">Verified Buyer</span>
+                      )}
+                    </div>
+                    <p className="text-[#20252D] leading-relaxed">"{ex.review_text}"</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Review Filters Strip */}
           <div className="pt-4 border-t border-[#E4E7EC] flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
@@ -551,15 +874,17 @@ export function ProductDetailPage() {
               >
                 Critical
               </button>
-              <button
-                type="button"
-                onClick={() => setSuspiciousOnly((v) => !v)}
-                className={`px-3.5 py-2 rounded border ${
-                  suspiciousOnly ? "bg-[#E99A20] text-white border-[#E99A20]" : "bg-white text-[#20252D] border-[#E4E7EC]"
-                }`}
-              >
-                Suspicious patterns
-              </button>
+              {isManager && (
+                <button
+                  type="button"
+                  onClick={() => setSuspiciousOnly((v) => !v)}
+                  className={`px-3.5 py-2 rounded border ${
+                    suspiciousOnly ? "bg-[#E99A20] text-white border-[#E99A20]" : "bg-white text-[#20252D] border-[#E4E7EC]"
+                  }`}
+                >
+                  Suspicious patterns
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -580,7 +905,7 @@ export function ProductDetailPage() {
               >
                 <option value="retrieved_at">Most recent</option>
                 <option value="helpful_votes">Most helpful</option>
-                <option value="risk_score">Highest risk score</option>
+                {isManager && <option value="risk_score">Highest risk score</option>}
                 <option value="rating">Highest rating</option>
               </select>
             </div>
@@ -634,7 +959,9 @@ export function ProductDetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-1 text-[#697586]">
                   <span>Reviews: <strong className="text-[#20252D]">{row.review_count}</strong></span>
-                  <span>Suspicious: <strong className="text-[#D94343]">{row.suspicious_pct}%</strong></span>
+                  {isManager && (
+                    <span>Suspicious: <strong className="text-[#D94343]">{row.suspicious_pct}%</strong></span>
+                  )}
                   <span>5★ share: <strong className="text-[#20252D]">{row["5_star_pct"]}%</strong></span>
                   <span>Verified: <strong className="text-[#20252D]">{row.verified_purchase_pct ?? "N/A"}%</strong></span>
                 </div>

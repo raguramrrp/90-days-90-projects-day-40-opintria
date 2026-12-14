@@ -306,3 +306,39 @@ def test_empty_dashboard_and_end_to_end_workflows(client: TestClient):
         assert rep.status_code == 200
         assert ctype in rep.headers["content-type"]
         assert len(rep.content) > 50
+
+    # Grounded Product Insights, Review Q&A, Side-by-Side Comparison, Buyer Brief PDF & Enriched Watchlist
+    assert "insights" in pdetail
+    assert pdetail["insights"]["verified_adjusted_rating"] is not None
+    assert len(pdetail["insights"]["verified_pros"]) >= 1
+    assert pdetail["insights"]["price_signal"]["status"] in ("buy_now", "wait", "single_observation")
+
+    ask_res = client.post(f"/api/products/{pid}/ask", json={"question": "How is the battery life?"})
+    assert ask_res.status_code == 200
+    assert ask_res.json()["matched_count"] >= 1
+    assert len(ask_res.json()["excerpts"]) >= 1
+
+    ask_empty = client.post(f"/api/products/{pid}/ask", json={"question": "waterproof submersible warranty"})
+    assert ask_empty.status_code == 200
+    assert ask_empty.json()["matched_count"] == 0
+
+    # Create second product for side-by-side comparison
+    p2_res = client.post(
+        "/api/products",
+        json={"canonical_name": "Bose QuietComfort Ultra", "brand": "Bose", "model": "QC-ULTRA", "category": "Audio"},
+    )
+    assert p2_res.status_code == 201
+    p2_id = p2_res.json()["id"]
+
+    cmp_res = client.get(f"/api/products/compare?ids={pid},{p2_id}")
+    assert cmp_res.status_code == 200
+    assert len(cmp_res.json()["products"]) == 2
+
+    brief_res = client.get(f"/api/products/{pid}/buyer-brief.pdf")
+    assert brief_res.status_code == 200
+    assert brief_res.headers["content-type"] == "application/pdf"
+    assert brief_res.content[:4] == b"%PDF"
+
+    tracked = client.get("/api/tracked-products").json()
+    assert len(tracked["items"]) >= 1
+    assert tracked["items"][0]["current_lowest_price"] is not None

@@ -4,12 +4,19 @@ from statistics import median
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.services.exports import export_buyer_brief_pdf
+from app.services.product_insights import (
+    answer_product_question,
+    compare_products_side_by_side,
+    compute_product_insights,
+)
 from app.services.product_lookup import extract_text_from_screenshot, search_catalog_by_text_or_url
 from app.matching.identity import extract_variant_attributes, match_product_identity
 from app.models.entities import (
@@ -109,6 +116,14 @@ def list_products(
         )
         ratings = [r.rating for r, _pr in rev_rows if r.rating is not None]
         avg_rating = round(sum(ratings) / len(ratings), 2) if ratings else None
+        ver_low_risk = [
+            r.rating
+            for r, pr in rev_rows
+            if r.rating is not None and r.verified_purchase is True and (pr is None or pr.risk_score < 60)
+        ]
+        verified_adjusted_rating = (
+            round(sum(ver_low_risk) / len(ver_low_risk), 2) if ver_low_risk else avg_rating
+        )
         trust_vals = [max(0.0, 100.0 - pr.risk_score) for _r, pr in rev_rows if pr]
         trust_score = round(sum(trust_vals) / len(trust_vals), 1) if trust_vals else None
         susp_count = sum(1 for _r, pr in rev_rows if pr and pr.risk_score >= 30)
@@ -131,6 +146,7 @@ def list_products(
                 "latest_verified_price": latest_price,
                 "currency": latest_currency,
                 "rating": avg_rating,
+                "verified_adjusted_rating": verified_adjusted_rating,
                 "review_count": len(rev_rows),
                 "trust_score": trust_score,
                 "suspicious_pct": susp_pct,
@@ -138,6 +154,20 @@ def list_products(
             }
         )
     return {"total": len(items), "items": items}
+
+
+@router.get("/products/compare")
+def compare_products_endpoint(
+    ids: str = Query(..., description="Comma-separated product IDs (e.g. 1,2)"),
+    db: Session = Depends(get_db),
+):
+    try:
+        parsed_ids = [int(x.strip()) for x in ids.split(",") if x.strip()]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Product IDs must be comma-separated integers.") from exc
+    if not parsed_ids:
+        raise HTTPException(status_code=400, detail="Provide at least one product ID to compare.")
+    return compare_products_side_by_side(db, parsed_ids)
 
 
 @router.post("/products", status_code=201)
@@ -343,6 +373,30 @@ def get_product_detail(
         else None
     )
 
+    offer_summaries = []
+    history_summaries = []
+    for lst, _mkt, _var in listings:
+        obs_list = (
+            db.query(PriceObservation)
+            .filter(PriceObservation.listing_id == lst.id)
+            .order_by(PriceObservation.observed_at.desc())
+            .all()
+        )
+        if obs_list:
+            latest_obs = obs_list[0]
+            offer_summaries.append(
+                {
+                    "effective_price": round(latest_obs.selling_price + latest_obs.shipping_price - latest_obs.coupon_discount, 2),
+                    "currency": latest_obs.currency,
+                }
+            )
+            for obs in obs_list[:30]:
+                history_summaries.append(
+                    {"effective_price": round(obs.selling_price + obs.shipping_price - obs.coupon_discount, 2)}
+                )
+
+    insights = compute_product_insights(rev_rows, offers=offer_summaries, history_points=history_summaries)
+
     return {
         "product": {
             "id": prod.id,
@@ -383,12 +437,14 @@ def get_product_detail(
         "review_overview": {
             "total_reviews": total_reviews,
             "average_rating": avg_rating,
+            "verified_adjusted_rating": insights["verified_adjusted_rating"],
             "rating_distribution": rating_dist,
             "verified_purchase_pct": verified_pct,
             "suspicious_review_pct": suspicious_pct,
             "recommendation_pct": rec_pct,
         },
         "topics": topics,
+        "insights": insights,
         "trust_assessment": {
             "overall_trust_score": overall_trust_score,
             "suspicious_proportion_pct": suspicious_pct,
@@ -397,6 +453,66 @@ def get_product_detail(
         "cross_platform_reviews": marketplace_review_comparison,
         "discrepancy_indicators": discrepancies,
     }
+
+
+class AskProductRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=400)
+
+
+@router.post("/products/{product_id}/ask")
+def ask_about_product(
+    product_id: int,
+    payload: AskProductRequest,
+    db: Session = Depends(get_db),
+):
+    prod = db.query(Product).filter(Product.id == product_id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return answer_product_question(db, product_id, payload.question)
+
+
+@router.get("/products/{product_id}/buyer-brief.pdf")
+def download_buyer_brief_pdf(product_id: int, db: Session = Depends(get_db)):
+    detail = get_product_detail(product_id=product_id, db=db)
+    price_cmp = get_price_comparison(product_id=product_id, db=db)
+    prod = detail["product"]
+    rev = detail["review_overview"]
+    ins = detail["insights"]
+
+    summary_rows = [
+        ["Model", prod.get("model") or "Not specified"],
+        ["Raw Customer Rating", f"{rev.get('average_rating') or 'N/A'} / 5 ({rev.get('total_reviews', 0)} reviews)"],
+        [
+            "Verified Buyer Rating",
+            f"{ins.get('verified_adjusted_rating') or 'N/A'} / 5"
+            + (f" ({rev.get('verified_purchase_pct')}% verified)" if rev.get("verified_purchase_pct") is not None else ""),
+        ],
+        [
+            "Best Store Offer",
+            (
+                f"{price_cmp['offers'][0]['currency']} {price_cmp['summary']['lowest_effective_price']:,.2f} on {price_cmp['offers'][0]['marketplace']}"
+                if price_cmp.get("offers")
+                else "No store offers recorded"
+            ),
+        ],
+        ["Price Timing", ins.get("price_signal", {}).get("detail", "No timing signal available")],
+    ]
+    pdf_bytes = export_buyer_brief_pdf(
+        product_name=prod["canonical_name"],
+        brand=prod["brand"],
+        category=prod["category"],
+        summary_rows=summary_rows,
+        offers=price_cmp.get("offers", []),
+        pros=ins.get("verified_pros", []),
+        cons=ins.get("product_cons", []),
+        delivery_cons=ins.get("delivery_seller_cons", []),
+        trust_notice=ins.get("trust_notice"),
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="opintria_buyer_brief_{product_id}.pdf"'},
+    )
 
 
 @router.get("/products/{product_id}/price-comparison")
@@ -549,19 +665,45 @@ def list_tracked_products(db: Session = Depends(get_db)):
         .order_by(TrackedProduct.created_at.desc())
         .all()
     )
-    return {
-        "items": [
+    enriched = []
+    for tp, p in rows:
+        listings = db.query(MarketplaceListing).filter(MarketplaceListing.product_id == p.id).all()
+        lowest_price = None
+        currency = "INR"
+        for lst in listings:
+            po = (
+                db.query(PriceObservation)
+                .filter(PriceObservation.listing_id == lst.id)
+                .order_by(PriceObservation.observed_at.desc())
+                .first()
+            )
+            if po:
+                eff = round(po.selling_price + po.shipping_price - po.coupon_discount, 2)
+                if lowest_price is None or eff < lowest_price:
+                    lowest_price = eff
+                    currency = po.currency
+        rev_ratings = [
+            r.rating
+            for r in db.query(Review).filter(Review.product_id == p.id, Review.rating.isnot(None)).all()
+        ]
+        avg_r = round(sum(rev_ratings) / len(rev_ratings), 1) if rev_ratings else None
+        target_met = bool(tp.target_price is not None and lowest_price is not None and lowest_price <= tp.target_price)
+        enriched.append(
             {
                 "id": tp.id,
                 "product_id": p.id,
                 "product_name": p.canonical_name,
                 "brand": p.brand,
+                "image_url": p.image_url,
                 "target_price": tp.target_price,
+                "current_lowest_price": lowest_price,
+                "currency": currency,
+                "average_rating": avg_r,
+                "target_met": target_met,
                 "created_at": tp.created_at.isoformat(),
             }
-            for tp, p in rows
-        ]
-    }
+        )
+    return {"items": enriched}
 
 
 @router.post("/tracked-products", status_code=201)

@@ -1,26 +1,31 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Bookmark,
   ChevronDown,
+  Copy,
   Database,
   FileBarChart,
   FileSearch,
+  GitCompare,
   Menu,
   Search,
   Settings,
   ShieldAlert,
+  Star,
   User,
   X,
 } from "lucide-react";
 import { apiFetch, getAuthToken } from "../api/client";
+import { setCompareIds, useCompareIds } from "../utils/compareCart";
 
 const SECONDARY_NAV = [
   { to: "/dashboard", label: "Discover" },
   { to: "/reviews", label: "Reviews" },
   { to: "/price-comparison", label: "Compare Prices" },
+  { to: "/compare", label: "Compare Products" },
   { to: "/trust-intelligence", label: "Trust Intelligence" },
 ];
 
@@ -40,9 +45,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [bookmarkletOpen, setBookmarkletOpen] = useState(false);
+  const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const compareIds = useCompareIds();
 
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
 
   const { data: searchData } = useQuery({
@@ -96,10 +105,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F6F8] text-[#20252D]">
+    <div className="min-h-screen flex flex-col bg-[#F5F6F8] text-[#20252D] overflow-x-hidden">
       {/* Primary Marketplace Header */}
       <header className="bg-white border-b border-[#E4E7EC] sticky top-0 z-30">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: OPINTRIA Wordmark + Symbol */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -224,20 +233,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             <span className="text-[#697586] shrink-0">Review</span>
                           </button>
                         ))}
-                        {searchData.reviewers?.map((rv: any) => (
-                          <button
-                            key={`rv-${rv.id}`}
-                            type="button"
-                            onMouseDown={() => {
-                              setSearchQuery("");
-                              navigate(`/reviewers/${rv.id}`);
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded flex justify-between"
-                          >
-                            <span className="font-medium text-[#20252D]">{rv.external_id}</span>
-                            <span className="text-[#697586]">Reviewer</span>
-                          </button>
-                        ))}
+                        {isManager &&
+                          searchData.reviewers?.map((rv: any) => (
+                            <button
+                              key={`rv-${rv.id}`}
+                              type="button"
+                              onMouseDown={() => {
+                                setSearchQuery("");
+                                navigate(`/reviewers/${rv.id}`);
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 hover:bg-[#F5F6F8] rounded flex justify-between"
+                            >
+                              <span className="font-medium text-[#20252D]">{rv.external_id}</span>
+                              <span className="text-[#697586]">Reviewer</span>
+                            </button>
+                          ))}
                       </>
                     )}
                   </>
@@ -247,7 +257,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </form>
 
           {/* Right: Notifications, Saved Products, Account & Utility Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 relative shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -255,7 +265,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 setNotifOpen(false);
                 setAccountOpen(false);
               }}
-              className="relative inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8] rounded"
+              className="relative inline-flex items-center gap-1.5 px-2 sm:px-3 py-2 text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8] rounded"
               aria-label="Saved products"
             >
               <Bookmark className="w-4 h-4 text-[#697586]" />
@@ -268,22 +278,52 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
 
             {savedOpen && (
-              <div className="absolute right-16 top-11 w-72 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 p-3 text-xs">
-                <div className="font-semibold text-[#20252D] mb-2">Saved & Tracked Products</div>
+              <div className="absolute right-16 top-12 w-80 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 p-3.5 text-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-[#20252D] text-sm">Saved Watchlist</span>
+                  {(trackedData?.items?.length ?? 0) >= 2 && (
+                    <Link
+                      to={`/compare?ids=${trackedData!.items.slice(0, 3).map((i: any) => i.product_id).join(",")}`}
+                      onClick={() => setSavedOpen(false)}
+                      className="text-[#2457D6] font-semibold hover:underline inline-flex items-center gap-1"
+                    >
+                      <GitCompare className="w-3.5 h-3.5" /> Compare Saved
+                    </Link>
+                  )}
+                </div>
                 {!trackedData?.items?.length ? (
-                  <p className="text-[#697586]">No saved products yet. Track products from Price Comparison.</p>
+                  <p className="text-[#697586]">No saved products yet. Track products from Compare Prices.</p>
                 ) : (
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
                     {trackedData.items.map((item: any) => (
                       <Link
                         key={item.id}
                         to={`/price-comparison?product_id=${item.product_id}`}
                         onClick={() => setSavedOpen(false)}
-                        className="block p-2 rounded border border-[#E4E7EC] hover:bg-[#F5F6F8]"
+                        className="block p-2.5 rounded border border-[#E4E7EC] hover:bg-[#F5F6F8]"
                       >
-                        <div className="font-semibold text-[#20252D]">{item.product_name}</div>
-                        <div className="text-[#697586]">
-                          Target: {item.target_price ? item.target_price.toLocaleString() : "Price drop alert"}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-semibold text-[#20252D] line-clamp-1">{item.product_name}</div>
+                          {item.target_met && (
+                            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#198754] text-white rounded shrink-0">
+                              Target Hit
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between text-[#697586]">
+                          <span>
+                            {item.current_lowest_price != null
+                              ? `${item.currency || "INR"} ${item.current_lowest_price.toLocaleString()}`
+                              : "Price pending"}
+                          </span>
+                          <span>
+                            Target: {item.target_price ? item.target_price.toLocaleString() : "Alert"}
+                          </span>
+                          {item.average_rating != null && (
+                            <span className="inline-flex items-center gap-0.5 text-[#198754] font-semibold">
+                              {item.average_rating} <Star className="w-3 h-3 fill-[#198754]" />
+                            </span>
+                          )}
                         </div>
                       </Link>
                     ))}
@@ -343,7 +383,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 setNotifOpen(false);
                 setSavedOpen(false);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E4E7EC] rounded text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8]"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-2 border border-[#E4E7EC] rounded text-sm font-medium text-[#20252D] hover:bg-[#F5F6F8]"
             >
               <User className="w-4 h-4 text-[#2457D6]" />
               <span className="hidden sm:inline">Account</span>
@@ -351,7 +391,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
 
             {accountOpen && (
-              <div className="absolute right-0 top-11 w-56 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 py-1.5 text-xs">
+              <div className="absolute right-0 top-12 w-64 bg-white border border-[#E4E7EC] rounded shadow-lg z-50 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookmarkletOpen((v) => !v);
+                    setAccountOpen(false);
+                  }}
+                  className="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-[#F5F6F8] text-[#20252D]"
+                >
+                  <GitCompare className="w-3.5 h-3.5 text-[#2457D6]" /> Browser Check Button
+                </button>
+                <div className="my-1 border-t border-[#E4E7EC]" />
                 {isManager ? (
                   <>
                     <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[#697586]">
@@ -518,7 +569,66 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-5">{children}</main>
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-5 pb-20">{children}</main>
+
+      {/* Browser Quick-Check Bookmarklet Helper */}
+      {bookmarkletOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E4E7EC] rounded max-w-lg w-full p-5 space-y-3 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#20252D]">1-Click Browser Product Checker</h2>
+              <button type="button" onClick={() => setBookmarkletOpen(false)} className="p-1 text-[#697586] hover:text-[#20252D]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-[#697586]">
+              Save this bookmark in Chrome or Edge. Whenever you visit a product on Amazon, Flipkart, or Nykaa, click it to open OPINTRIA's cross-store price & review check automatically.
+            </p>
+            <div className="p-3 bg-[#F5F6F8] border border-[#E4E7EC] rounded text-xs break-all font-mono text-[#20252D]">
+              {`javascript:(function(){window.open('${window.location.origin}/dashboard?q='+encodeURIComponent(location.href),'_blank');})();`}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(
+                    `javascript:(function(){window.open('${window.location.origin}/dashboard?q='+encodeURIComponent(location.href),'_blank');})();`
+                  );
+                  setBookmarkletCopied(true);
+                  setTimeout(() => setBookmarkletCopied(false), 2000);
+                }}
+                className="btn-primary px-4 py-2 text-sm inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-4 h-4" /> {bookmarkletCopied ? "Copied!" : "Copy Bookmarklet Code"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Side-by-Side Comparison Bar (hidden on /compare itself) */}
+      {compareIds.length > 0 && location.pathname !== "/compare" && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-[#20252D] text-white px-4 py-2.5 rounded shadow-lg flex items-center justify-between gap-3 text-xs sm:text-sm border border-[#20252D] w-[calc(100%-1.5rem)] sm:w-auto max-w-lg">
+          <span className="truncate">
+            <strong>{compareIds.length}</strong> product{compareIds.length > 1 ? "s" : ""} selected
+          </span>
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              to={`/compare?ids=${compareIds.join(",")}`}
+              className="px-3 py-1.5 bg-[#2457D6] hover:bg-[#1D47B3] text-white rounded font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <GitCompare className="w-4 h-4" /> Compare Side-by-Side
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="text-xs text-gray-300 hover:text-white"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

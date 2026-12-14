@@ -40,7 +40,10 @@ describe("OPINTRIA Marketplace UI", () => {
     expect(screen.getByText("Find a product. Compare its reviews and prices across stores.")).toBeInTheDocument();
     expect(screen.getByText("Discover")).toBeInTheDocument();
     expect(screen.getByText("Compare Prices")).toBeInTheDocument();
+    expect(screen.getByText("Compare Products")).toBeInTheDocument();
     expect(screen.getByText("Trust Intelligence")).toBeInTheDocument();
+    expect(screen.queryByText("Investigations")).not.toBeInTheDocument();
+    expect(screen.queryByText("Data Sources")).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("No Matching Products Found")).toBeInTheDocument();
@@ -54,5 +57,13 @@ describe("OPINTRIA Marketplace UI", () => {
     renderApp("/review-analyzer");
     expect(screen.getByText("Single Review Input")).toBeInTheDocument();
     expect(screen.getByText("Batch CSV / XLSX Upload")).toBeInTheDocument();
+  });
+
+  it("renders Compare Products page cleanly", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 })
+    );
+    renderApp("/compare");
+    expect(screen.getByText("Compare Products Side-by-Side")).toBeInTheDocument();
   });
 });

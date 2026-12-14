@@ -1,27 +1,34 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Camera,
+  Check,
   GitCompare,
   Link2,
   MessageSquareText,
   PackageSearch,
+  Plus,
   Search,
   ShieldCheck,
   Star,
   Upload,
   X,
 } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
 import { ProductVisual } from "../components/ProductVisual";
+import { toggleCompareId, useCompareIds } from "../utils/compareCart";
 
 export function DashboardPage() {
-  const [searchInput, setSearchInput] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
+  const [searchInput, setSearchInput] = useState(initialQuery);
   const [appliedSearch, setAppliedSearch] = useState("");
   const [selectedMarketplace, setSelectedMarketplace] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
+  const compareIds = useCompareIds();
+  const isManager = Boolean(getAuthToken());
 
   // URL or Screenshot Lookup State
   const [lookupResult, setLookupResult] = useState<any | null>(null);
@@ -29,6 +36,29 @@ export function DashboardPage() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const qParam = (searchParams.get("q") || "").trim();
+    if (!qParam) return;
+    setSearchInput(qParam);
+    const looksLikeUrl =
+      /^https?:\/\//i.test(qParam) ||
+      /(amazon\.|flipkart\.|croma\.|myntra\.|ajio\.|nykaa\.|tatacliq\.|reliancedigital\.|vijaysales\.|meesho\.|ebay\.|walmart\.|bestbuy\.)/i.test(
+        qParam
+      );
+    if (looksLikeUrl) {
+      setLookupLoading(true);
+      apiFetch<any>("/products/resolve-lookup", {
+        method: "POST",
+        body: JSON.stringify({ query: qParam }),
+      })
+        .then((res) => setLookupResult({ kind: "url", ...res }))
+        .catch((err) => setLookupError((err as Error).message))
+        .finally(() => setLookupLoading(false));
+    } else {
+      setAppliedSearch(qParam);
+    }
+  }, [searchParams]);
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
     queryKey: ["discover-products", appliedSearch],
@@ -275,12 +305,31 @@ export function DashboardPage() {
             </div>
 
             {!lookupResult.matches?.length ? (
-              <div className="text-[#697586]">
-                No matching product found in stored comparisons yet. Try editing the search box above or import the product feed in{" "}
-                <Link to="/data-sources" className="text-[#2457D6] hover:underline">
-                  Data Sources
-                </Link>
-                .
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[#697586]">
+                <span>
+                  This product URL isn't in our stored comparisons yet
+                  {lookupResult.detected_marketplace ? ` (${lookupResult.detected_marketplace})` : ""}. Try searching by product name or brand.
+                </span>
+                <div className="flex items-center gap-2">
+                  {lookupResult.extracted_query && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput(lookupResult.extracted_query);
+                        setAppliedSearch(lookupResult.extracted_query);
+                        setLookupResult(null);
+                      }}
+                      className="btn-outline px-3 py-1.5 text-xs"
+                    >
+                      Search "{lookupResult.extracted_query.slice(0, 32)}"
+                    </button>
+                  )}
+                  {isManager && (
+                    <Link to="/data-sources" className="text-[#2457D6] hover:underline font-medium">
+                      Import in Data Sources
+                    </Link>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -374,14 +423,23 @@ export function DashboardPage() {
           <EmptyState
             icon={PackageSearch}
             title="No Matching Products Found"
-            description="Import an authorized marketplace catalog CSV in Data Sources, or clear your active search filters."
-            actionLabel="Import Data Feed"
-            actionTo="/data-sources"
+            description="No products matched your current search or store filter. Try clearing filters or searching another product name."
+            actionLabel={isManager ? "Import Data Feed" : "Reset Filters"}
+            actionTo={isManager ? "/data-sources" : undefined}
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredProducts.map((p: any) => {
               const trust = p.trust_score;
+              const isSelectedCompare = compareIds.includes(p.id);
+              const shopperLabel =
+                trust == null
+                  ? "Awaiting reviews"
+                  : trust >= 70
+                    ? "Verified buyer consensus"
+                    : trust >= 45
+                      ? "Mixed review patterns"
+                      : "Check critical reviews";
               const trustStyle =
                 trust == null
                   ? "text-[#697586] bg-[#F5F6F8] border-[#E4E7EC]"
@@ -405,8 +463,22 @@ export function DashboardPage() {
                     </Link>
 
                     <div className="mt-3">
-                      <div className="text-[11px] font-medium text-[#697586]">
-                        {p.brand} {p.model ? `· ${p.model}` : ""}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[#697586]">
+                          {p.brand} {p.model ? `· ${p.model}` : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleCompareId(p.id)}
+                          className={`px-2 py-0.5 text-[11px] font-medium rounded border inline-flex items-center gap-1 transition-colors ${
+                            isSelectedCompare
+                              ? "bg-[#2457D6] text-white border-[#2457D6]"
+                              : "bg-white text-[#697586] border-[#E4E7EC] hover:border-[#2457D6] hover:text-[#2457D6]"
+                          }`}
+                        >
+                          {isSelectedCompare ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                          {isSelectedCompare ? "Added" : "Compare"}
+                        </button>
                       </div>
                       <Link
                         to={`/products/${p.id}`}
@@ -419,7 +491,7 @@ export function DashboardPage() {
                     <div className="mt-2 flex items-center gap-2 text-xs">
                       {p.rating != null ? (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#198754] text-white font-bold text-[11px]">
-                          {p.rating} <Star className="w-3 h-3 fill-white" />
+                          {p.verified_adjusted_rating ?? p.rating} <Star className="w-3 h-3 fill-white" />
                         </span>
                       ) : (
                         <span className="text-[11px] text-[#697586]">No ratings yet</span>
@@ -454,7 +526,7 @@ export function DashboardPage() {
                     <div className="mt-2.5">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border rounded ${trustStyle}`}>
                         <ShieldCheck className="w-3 h-3" />
-                        {trust != null ? `Review Trust ${trust}/100` : "Awaiting reviews"}
+                        {isManager && trust != null ? `Review Trust ${trust}/100` : shopperLabel}
                       </span>
                     </div>
                   </div>

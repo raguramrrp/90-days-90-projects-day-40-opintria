@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ShieldAlert, Star } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { RiskScoreBadge, RiskStatusDot } from "../components/RiskBadge";
 
 export function ReviewDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const isManager = Boolean(getAuthToken());
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["review-detail", id],
@@ -37,13 +38,15 @@ export function ReviewDetailPage() {
         <Link to="/reviews" className="inline-flex items-center gap-1.5 text-[#2457D6] hover:underline font-medium">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Reviews
         </Link>
-        <button
-          type="button"
-          onClick={handleCreateInvestigation}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#D94343] hover:bg-[#b93434] text-white font-semibold rounded"
-        >
-          <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
-        </button>
+        {isManager && (
+          <button
+            type="button"
+            onClick={handleCreateInvestigation}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#D94343] hover:bg-[#b93434] text-white font-semibold rounded"
+          >
+            <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
+          </button>
+        )}
       </div>
 
       <div className="surface-panel p-5 space-y-4">
@@ -85,7 +88,7 @@ export function ReviewDetailPage() {
             <div>Verified Purchase: {data.verified_purchase === null ? "Unavailable" : data.verified_purchase ? "Yes" : "No"}</div>
             <div>Sentiment: {data.sentiment} ({data.sentiment_score})</div>
             <div>Language: {data.language}</div>
-            {data.reviewer && (
+            {isManager && data.reviewer && (
               <div>
                 Reviewer:{" "}
                 <Link to={`/reviewers/${data.reviewer.id}`} className="text-[#2457D6] hover:underline font-medium">

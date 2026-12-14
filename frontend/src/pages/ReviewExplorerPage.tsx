@@ -15,6 +15,7 @@ export function ReviewExplorerPage() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState("retrieved_at");
   const [page, setPage] = useState(1);
+  const isManager = Boolean(getAuthToken());
 
   const queryParams = new URLSearchParams({
     page: String(page),
@@ -97,20 +98,22 @@ export function ReviewExplorerPage() {
           <option value="2">2 Stars</option>
           <option value="1">1 Star</option>
         </select>
-        <select
-          value={riskCategory}
-          onChange={(e) => {
-            setRiskCategory(e.target.value);
-            setPage(1);
-          }}
-          className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
-        >
-          <option value="">All Risk Levels</option>
-          <option value="Low Risk">Low Risk</option>
-          <option value="Moderate Risk">Moderate Risk</option>
-          <option value="High Risk">High Risk</option>
-          <option value="Very High Risk">Very High Risk</option>
-        </select>
+        {isManager && (
+          <select
+            value={riskCategory}
+            onChange={(e) => {
+              setRiskCategory(e.target.value);
+              setPage(1);
+            }}
+            className="px-3.5 py-2.5 border border-[#E4E7EC] rounded bg-white"
+          >
+            <option value="">All Risk Levels</option>
+            <option value="Low Risk">Low Risk</option>
+            <option value="Moderate Risk">Moderate Risk</option>
+            <option value="High Risk">High Risk</option>
+            <option value="Very High Risk">Very High Risk</option>
+          </select>
+        )}
         <select
           value={sentiment}
           onChange={(e) => {
@@ -131,7 +134,7 @@ export function ReviewExplorerPage() {
         >
           <option value="retrieved_at">Sort: Most Recent</option>
           <option value="helpful_votes">Sort: Most Helpful</option>
-          <option value="risk_score">Sort: Highest Risk</option>
+          {isManager && <option value="risk_score">Sort: Highest Risk</option>}
           <option value="rating">Sort: Rating</option>
         </select>
         <label className="inline-flex items-center gap-1.5 text-[#20252D] sm:col-span-2">
@@ -153,9 +156,9 @@ export function ReviewExplorerPage() {
         <EmptyState
           icon={FolderSearch}
           title="No Matching Reviews Found"
-          description="Submit reviews in Review Analyzer or adjust your search and filter criteria."
-          actionLabel="Open Review Analyzer"
-          actionTo="/review-analyzer"
+          description="Try clearing or adjusting your search, store, rating, or verified purchase filters."
+          actionLabel={isManager ? "Open Review Analyzer" : undefined}
+          actionTo={isManager ? "/review-analyzer" : undefined}
         />
       ) : (
         <div className="surface-panel overflow-hidden">

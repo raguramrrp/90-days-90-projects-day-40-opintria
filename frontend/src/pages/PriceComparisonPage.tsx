@@ -3,22 +3,26 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { BellRing, Bookmark, ExternalLink, GitCompare, Trash2 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { apiFetch } from "../api/client";
+import { apiFetch, getAuthToken } from "../api/client";
 import { EmptyState } from "../components/EmptyState";
 import { ProductVisual } from "../components/ProductVisual";
+import { computePersonalizedPrice, extractAvailableBanks } from "../utils/offerPricing";
 
 export function PriceComparisonPage() {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const isManager = Boolean(getAuthToken());
   const initialProductId = searchParams.get("product_id") || "";
 
   const [selectedProductId, setSelectedProductId] = useState<string>(initialProductId);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [marketplaceFilter, setMarketplaceFilter] = useState<string>("");
+  const [includeCoupons, setIncludeCoupons] = useState<boolean>(true);
+  const [selectedBanks, setSelectedBanks] = useState<string[]>([]);
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [trackMessage, setTrackMessage] = useState<string | null>(null);
 
-  const { data: products } = useQuery({
+  const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["products-price-list"],
     queryFn: () => apiFetch<{ items: any[] }>("/products"),
   });
@@ -48,11 +52,23 @@ export function PriceComparisonPage() {
     queryFn: () => apiFetch<{ items: any[] }>("/tracked-products"),
   });
 
+  const availableBanks = useMemo(
+    () => extractAvailableBanks(comparison?.offers || []),
+    [comparison]
+  );
+
   const filteredOffers = useMemo(() => {
-    const offers = comparison?.offers || [];
-    if (!marketplaceFilter) return offers;
-    return offers.filter((o: any) => o.marketplace === marketplaceFilter);
-  }, [comparison, marketplaceFilter]);
+    const offers = (comparison?.offers || []).map((o: any) => ({
+      ...o,
+      personalized: computePersonalizedPrice(o, { includeCoupons, selectedBanks }),
+    }));
+    const scoped = marketplaceFilter
+      ? offers.filter((o: any) => o.marketplace === marketplaceFilter)
+      : offers;
+    return scoped.sort((a: any, b: any) => a.personalized.price - b.personalized.price);
+  }, [comparison, marketplaceFilter, includeCoupons, selectedBanks]);
+
+  const personalizedLowest = filteredOffers.length ? filteredOffers[0].personalized.price : null;
 
   const handleTrackProduct = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,13 +99,15 @@ export function PriceComparisonPage() {
         </p>
       </div>
 
-      {!products?.items?.length ? (
+      {productsLoading ? (
+        <div className="surface-panel p-6 text-sm text-[#697586]">Loading store offers...</div>
+      ) : !products?.items?.length ? (
         <EmptyState
           icon={GitCompare}
           title="No Product Offers Available"
-          description="Import an authorized marketplace catalog CSV in Data Sources to compare verified cross-platform prices."
-          actionLabel="Open Data Sources"
-          actionTo="/data-sources"
+          description="No verified store offers are loaded yet."
+          actionLabel={isManager ? "Open Data Sources" : undefined}
+          actionTo={isManager ? "/data-sources" : undefined}
         />
       ) : (
         <>
@@ -214,15 +232,32 @@ export function PriceComparisonPage() {
                 </div>
               </div>
 
-              {/* Marketplace Filter Chips + Offers Table */}
+              {/* Buy Now vs Wait Price Timing Signal */}
+              {productDetail?.insights?.price_signal &&
+                productDetail.insights.price_signal.status !== "unavailable" && (
+                  <div
+                    className={`px-4 py-3 rounded border text-sm ${
+                      productDetail.insights.price_signal.status === "buy_now"
+                        ? "bg-[#198754]/10 border-[#198754]/25 text-[#198754]"
+                        : productDetail.insights.price_signal.status === "wait"
+                          ? "bg-[#E99A20]/10 border-[#E99A20]/30 text-[#B8740B]"
+                          : "bg-white border-[#E4E7EC] text-[#697586]"
+                    }`}
+                  >
+                    <strong>{productDetail.insights.price_signal.label}:</strong>{" "}
+                    {productDetail.insights.price_signal.detail}
+                  </div>
+                )}
+
+              {/* Marketplace Filter Chips + My Real Price Toggles + Offers Table */}
               <div className="surface-panel p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-[#20252D]">Marketplace Offer Comparison</h2>
+                  <h2 className="text-base font-bold text-[#20252D]">Marketplace Offer Comparison</h2>
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setMarketplaceFilter("")}
-                      className={`px-2.5 py-1 rounded border ${
+                      className={`px-3 py-1.5 rounded border ${
                         marketplaceFilter === "" ? "bg-[#20252D] text-white border-[#20252D]" : "bg-white border-[#E4E7EC]"
                       }`}
                     >
@@ -233,7 +268,7 @@ export function PriceComparisonPage() {
                         key={m}
                         type="button"
                         onClick={() => setMarketplaceFilter(m)}
-                        className={`px-2.5 py-1 rounded border ${
+                        className={`px-3 py-1.5 rounded border ${
                           marketplaceFilter === m ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white border-[#E4E7EC]"
                         }`}
                       >
@@ -241,6 +276,39 @@ export function PriceComparisonPage() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* My Real Price Eligibility Toggles */}
+                <div className="p-3 bg-[#F5F6F8] border border-[#E4E7EC] rounded flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-[#20252D]">My Real Price (Apply eligible offers):</span>
+                  <button
+                    type="button"
+                    onClick={() => setIncludeCoupons((v) => !v)}
+                    className={`px-2.5 py-1 rounded border font-medium ${
+                      includeCoupons ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white text-[#20252D] border-[#E4E7EC]"
+                    }`}
+                  >
+                    Public Coupons
+                  </button>
+                  {availableBanks.map((bank) => {
+                    const active = selectedBanks.includes(bank);
+                    return (
+                      <button
+                        key={bank}
+                        type="button"
+                        onClick={() =>
+                          setSelectedBanks((cur) =>
+                            cur.includes(bank) ? cur.filter((b) => b !== bank) : [...cur, bank]
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded border font-medium ${
+                          active ? "bg-[#2457D6] text-white border-[#2457D6]" : "bg-white text-[#20252D] border-[#E4E7EC]"
+                        }`}
+                      >
+                        {bank} Card Offer
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {filteredOffers.length === 0 ? (
@@ -257,14 +325,15 @@ export function PriceComparisonPage() {
                           <th className="py-2 px-2">Selling Price</th>
                           <th className="py-2 px-2">Shipping</th>
                           <th className="py-2 px-2">Discount</th>
-                          <th className="py-2 px-2">Effective Price</th>
+                          <th className="py-2 px-2">Your Price</th>
                           <th className="py-2 px-2">Availability</th>
                           <th className="py-2 pl-2">Verified At</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E4E7EC]">
                         {filteredOffers.map((o: any) => {
-                          const isLowest = o.effective_price === comparison.summary.lowest_effective_price;
+                          const eff = o.personalized.price;
+                          const isLowest = personalizedLowest != null && eff === personalizedLowest;
                           const listingMeta = (productDetail?.listings || []).find((l: any) => l.id === o.listing_id);
                           return (
                             <tr key={o.listing_id} className="hover:bg-[#F5F6F8]">
@@ -283,9 +352,14 @@ export function PriceComparisonPage() {
                               <td className="py-2.5 px-2 text-[#697586]">{o.mrp.toLocaleString()}</td>
                               <td className="py-2.5 px-2">{o.current_price.toLocaleString()}</td>
                               <td className="py-2.5 px-2">{o.shipping === 0 ? "Free" : o.shipping}</td>
-                              <td className="py-2.5 px-2 text-[#198754]">{o.discount_pct}%</td>
+                              <td className="py-2.5 px-2 text-[#198754]">
+                                {o.discount_pct}%
+                                {o.personalized.appliedLabel && (
+                                  <div className="text-[10px] text-[#2457D6]">{o.personalized.appliedLabel}</div>
+                                )}
+                              </td>
                               <td className="py-2.5 px-2 font-bold text-[#2457D6]">
-                                {o.currency} {o.effective_price.toLocaleString()}
+                                {o.currency} {eff.toLocaleString()}
                                 {isLowest && (
                                   <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-[#198754] text-white rounded">
                                     Lowest

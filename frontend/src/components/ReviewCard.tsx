@@ -29,6 +29,7 @@ export interface ReviewCardItem {
 export function ReviewCard({ review, showProduct = true }: { review: ReviewCardItem; showProduct?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
+  const isManager = Boolean(getAuthToken());
 
   const score = review.risk_score ?? 0;
   const ratingColor =
@@ -106,12 +107,12 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
       {/* Customer Meta Row */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#697586]">
         <div className="flex flex-wrap items-center gap-3">
-          {review.reviewer_id ? (
+          {isManager && review.reviewer_id ? (
             <Link to={`/reviewers/${review.reviewer_id}`} className="font-medium text-[#20252D] hover:text-[#2457D6]">
               {review.reviewer_external_id}
             </Link>
           ) : (
-            <span>{review.reviewer_external_id || "Reviewer ID unavailable"}</span>
+            <span>{review.reviewer_external_id || "Verified Buyer"}</span>
           )}
 
           {review.verified_purchase === true && (
@@ -128,7 +129,7 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
           )}
 
           {review.review_date && <span>{new Date(review.review_date).toLocaleDateString()}</span>}
-          {review.language && <span className="uppercase">{review.language}</span>}
+          {isManager && review.language && <span className="uppercase">{review.language}</span>}
         </div>
 
         <div className="flex items-center gap-3">
@@ -137,72 +138,89 @@ export function ReviewCard({ review, showProduct = true }: { review: ReviewCardI
               <ThumbsUp className="w-3.5 h-3.5" /> {review.helpful_votes} helpful
             </span>
           )}
-          <Link to={`/reviews/${review.id}`} className="text-[#2457D6] font-medium hover:underline">
-            Full Analysis
-          </Link>
+          {isManager && (
+            <Link to={`/reviews/${review.id}`} className="text-[#2457D6] font-medium hover:underline">
+              Full Analysis
+            </Link>
+          )}
         </div>
       </div>
 
-      {/* Expandable Evidence Drawer */}
+      {/* Expandable Drawer: Plain-English for Shoppers, Full Forensics for Managers */}
       {expanded && (
         <div className="mt-3 pt-3 border-t border-[#E4E7EC] bg-[#F5F6F8] p-3.5 rounded text-xs space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold text-[#20252D]">
-              OPINTRIA Evidence Breakdown · {review.risk_category} · Authenticity Trust:{" "}
-              {Math.max(0, 100 - Math.round(score))}/100
-              {review.confidence != null && ` · Model Confidence: ${Math.round(review.confidence * 100)}%`}
-            </div>
-            {Boolean(getAuthToken()) && (
-              <button
-                type="button"
-                onClick={handleOpenInvestigation}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E4E7EC] text-[#D94343] hover:bg-red-50 rounded font-medium"
-              >
-                <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
-              </button>
-            )}
-          </div>
+          {isManager ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-semibold text-[#20252D]">
+                  OPINTRIA Evidence Breakdown · {review.risk_category} · Authenticity Trust:{" "}
+                  {Math.max(0, 100 - Math.round(score))}/100
+                  {review.confidence != null && ` · Model Confidence: ${Math.round(review.confidence * 100)}%`}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenInvestigation}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E4E7EC] text-[#D94343] hover:bg-red-50 rounded font-medium"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" /> Open Investigation
+                </button>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <div className="font-semibold text-[#20252D] mb-1">Detected Indicators & Text Findings</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <div className="font-semibold text-[#20252D] mb-1">Detected Indicators & Text Findings</div>
+                  {(review.evidence?.main_risk_indicators || []).length === 0 ? (
+                    <p className="text-[#198754]">No duplicate, promotional template, or rating-text contradiction patterns detected.</p>
+                  ) : (
+                    <ul className="space-y-1 text-[#20252D]">
+                      {review.evidence.main_risk_indicators.map((ind: any, idx: number) => (
+                        <li key={idx}>
+                          • <strong>{ind.factor}</strong> (+{ind.weight}): {ind.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {(review.evidence?.supporting_evidence || []).map((line: string, i: number) => (
+                    <p key={i} className="text-[#697586] mt-1">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="font-semibold text-[#20252D] mb-1">Provenance & Missing Metadata</div>
+                  {(review.evidence?.missing_information || []).length > 0 ? (
+                    <ul className="space-y-0.5 text-[#697586]">
+                      {review.evidence.missing_information.map((m: string, idx: number) => (
+                        <li key={idx}>• {m}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[#697586]">All review metadata fields supplied by source.</p>
+                  )}
+                  {review.evidence?.analysis_timestamp && (
+                    <p className="text-[11px] text-[#697586] mt-1.5">
+                      Analyzed: {new Date(review.evidence.analysis_timestamp).toLocaleString()}
+                      {review.model_version ? ` · Engine: ${review.model_version}` : ""}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-1">
+              <div className="font-semibold text-[#20252D]">Why OPINTRIA marked this: {indicatorLabel}</div>
               {(review.evidence?.main_risk_indicators || []).length === 0 ? (
-                <p className="text-[#198754]">No duplicate, promotional template, or rating-text contradiction patterns detected.</p>
+                <p className="text-[#198754]">Reads naturally with no repetitive promotional wording detected.</p>
               ) : (
-                <ul className="space-y-1 text-[#20252D]">
-                  {review.evidence.main_risk_indicators.map((ind: any, idx: number) => (
-                    <li key={idx}>
-                      • <strong>{ind.factor}</strong> (+{ind.weight}): {ind.detail}
-                    </li>
+                <ul className="space-y-1 text-[#697586]">
+                  {review.evidence.main_risk_indicators.slice(0, 3).map((ind: any, idx: number) => (
+                    <li key={idx}>• {ind.detail}</li>
                   ))}
                 </ul>
               )}
-              {(review.evidence?.supporting_evidence || []).map((line: string, i: number) => (
-                <p key={i} className="text-[#697586] mt-1">
-                  {line}
-                </p>
-              ))}
             </div>
-
-            <div>
-              <div className="font-semibold text-[#20252D] mb-1">Provenance & Missing Metadata</div>
-              {(review.evidence?.missing_information || []).length > 0 ? (
-                <ul className="space-y-0.5 text-[#697586]">
-                  {review.evidence.missing_information.map((m: string, idx: number) => (
-                    <li key={idx}>• {m}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-[#697586]">All review metadata fields supplied by source.</p>
-              )}
-              {review.evidence?.analysis_timestamp && (
-                <p className="text-[11px] text-[#697586] mt-1.5">
-                  Analyzed: {new Date(review.evidence.analysis_timestamp).toLocaleString()}
-                  {review.model_version ? ` · Engine: ${review.model_version}` : ""}
-                </p>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       )}
     </article>
