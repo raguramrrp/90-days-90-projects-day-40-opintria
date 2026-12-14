@@ -188,18 +188,6 @@ OPINTRIA builds upon open-source software ecosystems, including:
 - **Backend & Document Generation**: FastAPI, Starlette, Pydantic, SQLAlchemy, Alembic, PyJWT, Uvicorn, OpenPyXL, and ReportLab.
 - **Machine Learning & OCR**: scikit-learn, Pandas, NumPy, Joblib, and Windows Media OCR (WinRT) via local PowerShell interop.
 
-## Contributing
-
-Contributions are welcome! To contribute:
-1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
-2. Keep frontend, backend, ML, and marketplace connector logic modular and do not commit secrets, `.env` files, local SQLite `.db` files, virtual environments, or files in `screenshots/extra/`.
-3. Verify all checks pass before opening a pull request:
-   ```bat
-   cd frontend && npm run build && cd ..
-   test.bat
-   ```
-4. Submit a clear pull request describing the change, tests executed, and any connector/API assumptions.
-
 ## License
 
 MIT License — Copyright (c) 2026 Raguram (`raguramrrp`) & OPINTRIA Contributors. See [LICENSE](LICENSE) for full license text.
