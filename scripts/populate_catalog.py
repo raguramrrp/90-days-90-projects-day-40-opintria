@@ -210,6 +210,7 @@ def main():
         airfryer = get_or_create_product(
             db, canonical_name="Philips HD9252/90 Digital Air Fryer 4.1L", brand="Philips", model="HD9252/90",
             category="Home & Kitchen", gtin="8720389000911",
+            image_url="/product-images/philips-air-fryer.jpg",
             specifications={"capacity": "4.1 Litres", "wattage": "1400W", "presets": "7 Touch Presets"},
         )
         af_4l = get_or_create_variant(db, airfryer.id, "4.1L Black")
@@ -217,6 +218,7 @@ def main():
         shoe = get_or_create_product(
             db, canonical_name="ASICS Gel-Nimbus 26 Running Shoes", brand="ASICS", model="1011B794",
             category="Footwear", upc="197298123456",
+            image_url="/product-images/asics-gel-nimbus-26.jpg",
             specifications={"cushioning": "FF BLAST PLUS ECO", "drop": "8 mm", "upper": "Engineered Knit"},
         )
         shoe_uk9 = get_or_create_variant(db, shoe.id, "UK 9 Midnight Black")
@@ -224,6 +226,7 @@ def main():
         serum = get_or_create_product(
             db, canonical_name="Minimalist 10% Niacinamide Face Serum 30ml", brand="Minimalist", model="MIN-NIA-30",
             category="Beauty", ean="8906128100112",
+            image_url="/product-images/minimalist-niacinamide-serum.jpg",
             specifications={"volume": "30 ml", "key_active": "10% Niacinamide + Zinc", "fragrance": "Fragrance-free"},
         )
         ser_30 = get_or_create_variant(db, serum.id, "30 ml")
