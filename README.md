@@ -31,16 +31,12 @@ OPINTRIA addresses both with an evidence-first workflow where every risk score, 
 
 ## Key Features
 
-- **Product Discovery Homepage (`/dashboard`)**: Search-first e-commerce discovery experience ("Find a product. Understand its reviews. Compare its real value.") with product grid, lowest verified prices, OPINTRIA trust badges, and real emerging review/price highlights.
-- **3-Part Product Detail & Review Centerpiece (`/products/:id`)**: Gallery with zoom/navigation, product specs & exact variant selector, vertically stacked Marketplace Offers highlighting the lowest verified effective price, clickable 1–5★ distribution bars, data-supported topic chips, and expandable customer review cards with traceable authenticity evidence.
-- **Review Analyzer (`/review-analyzer`)**: Single-review NLP/ML analysis and batch CSV/XLSX upload with explainable 0–100 risk scores (`Low Risk`, `Moderate Risk`, `High Risk`, `Very High Risk`), cosine-similarity duplicate detection, and explicit missing-metadata reporting.
-- **Review Explorer & Detail (`/reviews`, `/reviews/:id`)**: Searchable, sortable, paginated review table with filters for marketplace, risk category, sentiment, and date, plus per-review feature breakdown and similar-review matches.
-- **Product Identity Matching & Intelligence (`/products`, `/products/:id`)**: Hierarchical matcher prioritizing GTIN/UPC/EAN/ISBN, MPN, Brand+Model, and normalized title similarity with strict variant disambiguation (storage, colour, size, pack quantity, generation). Separates platform-reported ratings from OPINTRIA trust scores and surfaces cross-platform review discrepancies.
-- **Cross-Platform Price Comparison (`/price-comparison`)**: Shipping- and coupon-adjusted effective price comparison across verified listings, lowest/median/highest metrics, bar charts, and target-price tracking alerts.
-- **Reviewer Intelligence (`/reviewer-intelligence`, `/reviewers/:id`)**: Observed reviewer frequency, category spread, rating distributions, and anomaly indicators.
-- **Investigations & Audit Trail (`/investigations`, `/investigations/:id`)**: Case workflow (`Open`, `Under Review`, `Escalated`, `Resolved`, `Closed`) with attached evidence, immutable audit history, and PDF export.
-- **Reports & Exports (`/reports`)**: Seven analytical report views exportable to CSV, Excel (`.xlsx`), and PDF.
-- **Data Sources & Connectors (`/data-sources`)**: Registry of 16 marketplace connectors (India: Amazon India, Flipkart, Myntra, Meesho, AJIO, Tata CLiQ, Croma, Reliance Digital, Vijay Sales, Nykaa; International: Amazon US, eBay, Walmart, AliExpress, Best Buy; plus Authorized CSV/XLSX Import). Unconfigured or non-public APIs are honestly marked `requires credentials` or `unavailable`—never faked.
+- **Product Discovery, URL & Screenshot Lookup (`/dashboard`)**: Search by product name, model, or GTIN, paste an e-commerce product link, or paste/upload a product screenshot (`Ctrl+V` / Windows WinRT OCR) to locate matching store comparisons instantly. Includes a **1-Click Browser Check Bookmarklet** (`?q=...` auto-lookup) and **Saved Watchlist** price-target alerts.
+- **3-Part Product Detail, Buyer Insights & Review Q&A (`/products/:id`)**: Product image gallery with zoom/navigation, exact variant selector, **Verified Buyer Rating** vs. raw rating comparison, plain-English **Verified Pros & Cons** splitting product issues from seller/delivery feedback, grounded **Ask About This Product** Q&A over stored reviews, **My Real Price** bank-card/coupon eligibility toggles, and 1-click **Buyer Brief PDF** export.
+- **Side-by-Side Product Comparison (`/compare`)**: Select up to 3 competing products from Discovery or dropdowns to compare best verified store price, verified buyer rating, praised features, complaints, and technical specifications side-by-side.
+- **Cross-Platform Price Comparison (`/price-comparison`)**: Shipping-, coupon-, and bank-offer-adjusted checkout pricing across marketplaces, historical price-timing signal, observed price-history chart, and target-price alert watchlist.
+- **Cross-Marketplace Trust Intelligence & Public Reviews (`/trust-intelligence`, `/reviews`)**: Aligned marketplace rating distributions, discrepancy indicators, topic filtering, and searchable buyer review cards.
+- **Manager & Analyst Workflows (Role-Gated)**: Authenticated analysts gain access to **Review Analyzer (`/review-analyzer`)** (single review + batch CSV/XLSX NLP/ML scoring), **Reviewer Intelligence (`/reviewer-intelligence`)**, **Investigations (`/investigations`)** with audit trails & PDF dossiers, **Reports (`/reports`)** (CSV/XLSX/PDF exports), and **Data Sources (`/data-sources`)** managing 16 marketplace connectors (honestly marked `requires credentials` or `unavailable` when unconfigured).
 
 ## Architecture Overview
 
@@ -157,8 +153,8 @@ test.bat
 ```
 
 Latest verified test results:
-- Backend Pytest (`backend/tests/test_opintria.py`): **3 passed** (ML edge cases, product/variant matching, end-to-end API/DB/export workflows)
-- Frontend Vitest (`frontend/src/test/App.test.tsx`): **2 passed**
+- Backend Pytest (`backend/tests/test_opintria.py`): **3 passed** (ML edge cases, product/variant matching, end-to-end API/DB/Q&A/comparison/export workflows)
+- Frontend Vitest (`frontend/src/test/App.test.tsx`): **3 passed**
 - Frontend Production Build (`tsc -b && vite build`): **PASS**
 
 ## Known Limitations
@@ -174,6 +170,36 @@ Latest verified test results:
 - Uploaded files are validated for extension (`.csv`, `.xlsx`) and size (`MAX_UPLOAD_SIZE_MB`).
 - Sliding-window rate limiting protects API endpoints.
 
+## Copyright, Trademarks & Brand Attribution
+
+### E-Commerce Platforms, Brands & Product Identifiers
+- OPINTRIA is an independent educational and research platform built for the **90 Days – 90 Projects Challenge (Day 40)**. It is **not affiliated with, endorsed by, sponsored by, or officially connected to** any e-commerce marketplace or manufacturer.
+- All third-party marketplace names referenced in connector interfaces, URL parsers, or product comparison records—including **Amazon India, Amazon US, Flipkart, Myntra, Meesho, AJIO, Tata CLiQ, Croma, Reliance Digital, Vijay Sales, Nykaa, eBay, Walmart, AliExpress, and Best Buy**—are registered trademarks or brand names of their respective owners.
+- All product brands, model numbers, and product titles referenced in comparison records—including **Sony, Samsung, Logitech, Apple, OnePlus, Bose, Keychron, Lenovo, Garmin, Fujifilm, Philips, Milton, Minimalist, and ASICS**—belong to their respective trademark holders and are used strictly for technical interoperability, nominative product-identity matching (GTIN/UPC/EAN/MPN disambiguation), and verification.
+- All pricing observations, stock statuses, and customer reviews remain attributed to their documented source feeds or user-authorized imports with retrieval timestamps. OPINTRIA never bypasses authentication, CAPTCHAs, or marketplace restrictions.
+
+### Product Visuals & Screenshots Attribution
+- Product thumbnails and studio visuals in `frontend/public/products/` were generated specifically for this application using AI-assisted image generation and programmatic Pillow rendering solely for clean visual identification; no copyrighted retailer or manufacturer product photographs were scraped or redistributed.
+- Screenshots in `screenshots/` (`01` through `06`) were captured from the live local application via Playwright at `3840×2160` (`16:9`). Additional local-only captures in `screenshots/extra/` are excluded from version control via `.gitignore`.
+
+### Open-Source Software & Library Attribution
+OPINTRIA builds upon open-source software ecosystems, including:
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts, and Lucide Icons.
+- **Backend & Document Generation**: FastAPI, Starlette, Pydantic, SQLAlchemy, Alembic, PyJWT, Uvicorn, OpenPyXL, and ReportLab.
+- **Machine Learning & OCR**: scikit-learn, Pandas, NumPy, Joblib, and Windows Media OCR (WinRT) via local PowerShell interop.
+
+## Contributing
+
+Contributions are welcome! To contribute:
+1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
+2. Keep frontend, backend, ML, and marketplace connector logic modular and do not commit secrets, `.env` files, local SQLite `.db` files, virtual environments, or files in `screenshots/extra/`.
+3. Verify all checks pass before opening a pull request:
+   ```bat
+   cd frontend && npm run build && cd ..
+   test.bat
+   ```
+4. Submit a clear pull request describing the change, tests executed, and any connector/API assumptions.
+
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT License — Copyright (c) 2026 Raguram (`raguramrrp`) & OPINTRIA Contributors. See [LICENSE](LICENSE) for full license text.
