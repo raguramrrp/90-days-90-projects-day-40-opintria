@@ -32,32 +32,67 @@ export function DashboardPage() {
 
   // URL or Screenshot Lookup State
   const [lookupResult, setLookupResult] = useState<any | null>(null);
+  const [lookupHint, setLookupHint] = useState<string | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const gridRef = useRef<HTMLElement | null>(null);
+
+  const runSmartLookup = async (rawQuery: string) => {
+    const q = rawQuery.trim();
+    if (!q) {
+      setAppliedSearch("");
+      setLookupResult(null);
+      if (selectedMarketplace || selectedCategory) {
+        setLookupHint(null);
+        gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        setLookupHint(
+          "Type a product name, model, or GTIN, paste an Amazon/Flipkart product link, or upload a screenshot above."
+        );
+      }
+      return;
+    }
+
+    setLookupHint(null);
+    setLookupError(null);
+
+    if (q.length < 2) {
+      setLookupResult(null);
+      setAppliedSearch(q);
+      return;
+    }
+
+    const looksLikeUrl =
+      /^https?:\/\//i.test(q) ||
+      /(amazon\.|flipkart\.|croma\.|myntra\.|ajio\.|nykaa\.|tatacliq\.|reliancedigital\.|vijaysales\.|meesho\.|ebay\.|walmart\.|bestbuy\.)/i.test(
+        q
+      );
+
+    setLookupLoading(true);
+    setScreenshotPreview(null);
+    try {
+      const res = await apiFetch<any>("/products/resolve-lookup", {
+        method: "POST",
+        body: JSON.stringify({ query: q }),
+      });
+      setLookupResult({ kind: looksLikeUrl ? "url" : "query", ...res });
+      setAppliedSearch("");
+    } catch {
+      setLookupResult(null);
+      setAppliedSearch(q);
+    } finally {
+      setLookupLoading(false);
+    }
+  };
 
   useEffect(() => {
     const qParam = (searchParams.get("q") || "").trim();
     if (!qParam) return;
     setSearchInput(qParam);
-    const looksLikeUrl =
-      /^https?:\/\//i.test(qParam) ||
-      /(amazon\.|flipkart\.|croma\.|myntra\.|ajio\.|nykaa\.|tatacliq\.|reliancedigital\.|vijaysales\.|meesho\.|ebay\.|walmart\.|bestbuy\.)/i.test(
-        qParam
-      );
-    if (looksLikeUrl) {
-      setLookupLoading(true);
-      apiFetch<any>("/products/resolve-lookup", {
-        method: "POST",
-        body: JSON.stringify({ query: qParam }),
-      })
-        .then((res) => setLookupResult({ kind: "url", ...res }))
-        .catch((err) => setLookupError((err as Error).message))
-        .finally(() => setLookupLoading(false));
-    } else {
-      setAppliedSearch(qParam);
-    }
+    runSmartLookup(qParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
@@ -88,7 +123,12 @@ export function DashboardPage() {
   }, [catalogProducts]);
 
   const filteredProducts = useMemo(() => {
+    const matchedIds =
+      lookupResult?.matches?.length > 0
+        ? new Set<number>(lookupResult.matches.map((m: any) => m.id))
+        : null;
     return catalogProducts.filter((p) => {
+      if (matchedIds && !matchedIds.has(p.id)) return false;
       if (selectedCategory && p.category !== selectedCategory) return false;
       if (
         selectedMarketplace &&
@@ -100,7 +140,7 @@ export function DashboardPage() {
       }
       return true;
     });
-  }, [catalogProducts, selectedCategory, selectedMarketplace]);
+  }, [catalogProducts, lookupResult, selectedCategory, selectedMarketplace]);
 
   const runScreenshotLookup = async (file: File) => {
     setLookupError(null);
@@ -140,46 +180,14 @@ export function DashboardPage() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const q = searchInput.trim();
-    if (!q) {
-      setAppliedSearch("");
-      setLookupResult(null);
-      return;
-    }
-
-    const looksLikeUrl =
-      /^https?:\/\//i.test(q) ||
-      /(amazon\.|flipkart\.|croma\.|myntra\.|ajio\.|nykaa\.|tatacliq\.|reliancedigital\.|vijaysales\.|meesho\.|ebay\.|walmart\.|bestbuy\.)/i.test(
-        q
-      );
-
-    if (looksLikeUrl) {
-      setLookupError(null);
-      setLookupLoading(true);
-      setScreenshotPreview(null);
-      try {
-        const res = await apiFetch<any>("/products/resolve-lookup", {
-          method: "POST",
-          body: JSON.stringify({ query: q }),
-        });
-        setLookupResult({ kind: "url", ...res });
-        setAppliedSearch("");
-      } catch (err) {
-        setLookupError((err as Error).message);
-      } finally {
-        setLookupLoading(false);
-      }
-    } else {
-      setLookupResult(null);
-      setScreenshotPreview(null);
-      setAppliedSearch(q);
-    }
+    await runSmartLookup(searchInput);
   };
 
   const clearLookup = () => {
     setSearchInput("");
     setAppliedSearch("");
     setLookupResult(null);
+    setLookupHint(null);
     setLookupError(null);
     setScreenshotPreview(null);
     setSelectedCategory("");
@@ -250,6 +258,36 @@ export function DashboardPage() {
         </form>
 
         {/* Link / Screenshot Lookup Results */}
+        {lookupHint && !lookupLoading && !lookupResult && (
+          <div className="mt-4 p-3.5 bg-[#2457D6]/[0.05] border border-[#2457D6]/25 rounded text-xs text-[#20252D] flex flex-wrap items-center justify-between gap-2">
+            <span>{lookupHint}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const q = "Sony WH-1000XM5";
+                  setSearchInput(q);
+                  runSmartLookup(q);
+                }}
+                className="px-2.5 py-1 bg-white border border-[#E4E7EC] hover:border-[#2457D6] rounded font-medium"
+              >
+                Sony WH-1000XM5
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const q = "https://www.amazon.in/dp/B09XS7JWHH";
+                  setSearchInput(q);
+                  runSmartLookup(q);
+                }}
+                className="px-2.5 py-1 bg-white border border-[#E4E7EC] hover:border-[#2457D6] rounded font-medium"
+              >
+                Amazon Product URL
+              </button>
+            </div>
+          </div>
+        )}
+
         {lookupLoading && (
           <div className="mt-4 p-3 bg-[#F5F6F8] border border-[#E4E7EC] rounded text-xs text-[#697586]">
             Analyzing link or screenshot to identify product...
@@ -263,7 +301,7 @@ export function DashboardPage() {
         )}
 
         {lookupResult && !lookupLoading && (
-          <div className="mt-4 p-4 bg-[#F5F6F8] border border-[#E4E7EC] rounded space-y-3 text-xs">
+          <div className="mt-4 p-4 bg-[#F5F6F8] border border-[#2457D6]/30 rounded space-y-3 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 {screenshotPreview && (
@@ -280,10 +318,15 @@ export function DashboardPage() {
                         <Link2 className="w-3.5 h-3.5 text-[#2457D6]" />
                         Link Lookup {lookupResult.detected_marketplace ? `(${lookupResult.detected_marketplace})` : ""}
                       </>
-                    ) : (
+                    ) : lookupResult.kind === "screenshot" ? (
                       <>
                         <Upload className="w-3.5 h-3.5 text-[#2457D6]" />
                         Screenshot OCR Match
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-3.5 h-3.5 text-[#2457D6]" />
+                        Product Review & Price Lookup
                       </>
                     )}
                   </div>
@@ -400,7 +443,7 @@ export function DashboardPage() {
       </section>
 
       {/* Tracked Products Review & Price Comparison Grid */}
-      <section className="space-y-3">
+      <section ref={gridRef} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[#20252D]">

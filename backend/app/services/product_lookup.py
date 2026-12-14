@@ -174,12 +174,23 @@ def search_catalog_by_text_or_url(db: Session, query_text: str) -> Dict[str, Any
         if prod.brand == "Unspecified" and not prod.listings:
             continue
 
-        # Exact GTIN / UPC / EAN / Model hit inside query
+        # Exact GTIN / UPC / EAN / Model / External Listing ID hit inside query
         if prod.gtin and prod.gtin.lower() in raw.lower():
             scored.append(_serialize_product_match(db, prod, 1.0, f"Exact GTIN match ({prod.gtin})"))
             continue
         if prod.model and len(prod.model) >= 4 and prod.model.lower() in raw.lower():
             scored.append(_serialize_product_match(db, prod, 0.96, f"Exact model match ({prod.model})"))
+            continue
+        ext_hit = next(
+            (
+                lst.external_product_id
+                for lst in prod.listings
+                if lst.external_product_id and len(lst.external_product_id) >= 5 and lst.external_product_id.lower() in raw.lower()
+            ),
+            None,
+        )
+        if ext_hit:
+            scored.append(_serialize_product_match(db, prod, 0.98, f"Exact listing ID match ({ext_hit})"))
             continue
 
         prod_text = normalize_text(
@@ -202,7 +213,9 @@ def search_catalog_by_text_or_url(db: Session, query_text: str) -> Dict[str, Any
         )
         conf = round(min(0.95, max(id_res["match_confidence"], 0.78 * token_recall + 0.22 * query_precision)), 2)
 
-        if len(overlap) >= 2 or (len(overlap) == 1 and normalize_text(prod.brand) in overlap) or token_recall >= 0.45:
+        brand_hit = normalize_text(prod.brand) in overlap
+        cat_hit = normalize_text(prod.category) in overlap
+        if len(overlap) >= 2 or (len(overlap) == 1 and (brand_hit or cat_hit)) or token_recall >= 0.45:
             scored.append(
                 _serialize_product_match(
                     db,
