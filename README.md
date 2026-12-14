@@ -2,7 +2,18 @@
 
 OPINTRIA is a full-stack e-commerce review authenticity and cross-platform product intelligence platform. It combines explainable NLP + machine learning risk scoring, strict variant-aware product identity resolution, cross-platform price & review comparison, investigation case management, and multi-format reporting (CSV, Excel, PDF).
 
-![OPINTRIA Product Discovery & Review Intelligence](screenshots/mobile-discover.png)
+![OPINTRIA Product Discovery & Review Intelligence](screenshots/01_product_discovery.png)
+
+## Screenshots
+
+| Feature | 4K 16:9 Capture |
+|---|---|
+| Product Discovery & Catalog Grid | ![Product Discovery](screenshots/01_product_discovery.png) |
+| URL & Screenshot OCR Product Lookup | ![Screenshot & Link Lookup](screenshots/02_screenshot_and_link_lookup.png) |
+| Product Detail, Verified Pros/Cons & Review Q&A | ![Product Detail & Review Q&A](screenshots/03_product_detail_reviews_qa.png) |
+| Side-by-Side Product Comparison | ![Compare Products](screenshots/04_compare_products_side_by_side.png) |
+| Cross-Platform Price Comparison & Real Price Toggles | ![Price Comparison](screenshots/05_price_comparison_offers.png) |
+| Cross-Marketplace Review & Trust Comparison | ![Trust Intelligence](screenshots/06_trust_intelligence_comparison.png) |
 
 ## Problem Statement & Motivation
 

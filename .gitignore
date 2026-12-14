@@ -29,6 +29,9 @@ frontend/.vite/
 backend/opintria.db
 backend/artifacts/*.joblib
 
+# Extra local-only screenshots (only main 6 in screenshots/ are tracked in git)
+screenshots/extra/
+
 # Logs & OS
 *.log
 .DS_Store
