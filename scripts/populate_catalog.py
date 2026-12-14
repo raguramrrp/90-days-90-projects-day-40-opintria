@@ -38,6 +38,9 @@ def get_or_create_product(db, **kwargs):
         prod = Product(**kwargs)
         db.add(prod)
         db.flush()
+    elif kwargs.get("image_url") and prod.image_url != kwargs["image_url"]:
+        prod.image_url = kwargs["image_url"]
+        db.flush()
     return prod
 
 
@@ -100,6 +103,7 @@ def main():
         sony = get_or_create_product(
             db, canonical_name="Sony WH-1000XM5 Wireless Headphones", brand="Sony", model="WH1000XM5",
             category="Audio", gtin="4548736132580", manufacturer_part_number="WH1000XM5/B",
+            image_url="/product-images/sony-wh1000xm5.jpg",
             specifications={"driver_size": "30mm", "battery_life": "30 hours", "bluetooth": "5.2", "anc": "Multi-microphone ANC"},
         )
         sony_blk = get_or_create_variant(db, sony.id, "Black Standard")
@@ -108,6 +112,7 @@ def main():
         bose = get_or_create_product(
             db, canonical_name="Bose QuietComfort Ultra Headphones", brand="Bose", model="880066-0100",
             category="Audio", gtin="017817846196",
+            image_url="/product-images/bose-qc-ultra.jpg",
             specifications={"battery_life": "24 hours", "spatial_audio": "Immersive Audio", "charging": "USB-C"},
         )
         bose_blk = get_or_create_variant(db, bose.id, "Black")
@@ -115,6 +120,7 @@ def main():
         jbl = get_or_create_product(
             db, canonical_name="JBL Flip 6 Portable Bluetooth Speaker", brand="JBL", model="JBLFLIP6BLK",
             category="Audio", gtin="050036386418",
+            image_url="/product-images/jbl-flip6.jpg",
             specifications={"waterproof": "IP67", "battery_life": "12 hours", "output": "30W RMS"},
         )
         jbl_blk = get_or_create_variant(db, jbl.id, "Black")
@@ -122,6 +128,7 @@ def main():
         galaxy = get_or_create_product(
             db, canonical_name="Samsung Galaxy S24 5G", brand="Samsung", model="SM-S921B",
             category="Smartphones", gtin="8806095367125", manufacturer_part_number="SM-S921BZK",
+            image_url="/product-images/samsung-galaxy-s24.jpg",
             specifications={"display": "6.2-inch Dynamic AMOLED 2X", "ram": "8 GB", "camera": "50 MP Triple", "charging": "25W Fast Charging"},
         )
         gal_128 = get_or_create_variant(db, galaxy.id, "128 GB Onyx Black")
@@ -130,6 +137,7 @@ def main():
         iphone = get_or_create_product(
             db, canonical_name="Apple iPhone 15", brand="Apple", model="MTP03HN/A",
             category="Smartphones", gtin="195949036477",
+            image_url="/product-images/apple-iphone-15.jpg",
             specifications={"display": "6.1-inch Super Retina XDR", "chip": "A16 Bionic", "port": "USB-C"},
         )
         ip_128 = get_or_create_variant(db, iphone.id, "128 GB Black")
@@ -138,6 +146,7 @@ def main():
         oneplus = get_or_create_product(
             db, canonical_name="OnePlus 12R 5G", brand="OnePlus", model="CPH2585",
             category="Smartphones", gtin="6921815626244",
+            image_url="/product-images/oneplus-12r.jpg",
             specifications={"battery": "5500 mAh", "charging": "100W SUPERVOOC", "processor": "Snapdragon 8 Gen 2"},
         )
         op_256 = get_or_create_variant(db, oneplus.id, "256 GB Iron Gray")
@@ -145,6 +154,7 @@ def main():
         macbook = get_or_create_product(
             db, canonical_name="Apple MacBook Air 13-inch M3", brand="Apple", model="MRXN3HN/A",
             category="Laptops", gtin="195949117480",
+            image_url="/product-images/macbook-air-m3.jpg",
             specifications={"chip": "Apple M3 8-core", "memory": "8 GB Unified", "storage": "256 GB SSD", "weight": "1.24 kg"},
         )
         mb_256 = get_or_create_variant(db, macbook.id, "256 GB Space Grey")
@@ -152,6 +162,7 @@ def main():
         thinkpad = get_or_create_product(
             db, canonical_name="Lenovo ThinkPad E14 Gen 5", brand="Lenovo", model="21JK0024IN",
             category="Laptops", gtin="197530421198",
+            image_url="/product-images/lenovo-thinkpad-e14.jpg",
             specifications={"processor": "Intel Core i5 13th Gen", "ram": "16 GB DDR4", "display": "14-inch FHD+ IPS"},
         )
         tp_512 = get_or_create_variant(db, thinkpad.id, "16 GB / 512 GB Black")
@@ -159,6 +170,7 @@ def main():
         watch = get_or_create_product(
             db, canonical_name="Garmin Forerunner 265 GPS Running Watch", brand="Garmin", model="010-02810-10",
             category="Wearables", gtin="753759315214",
+            image_url="/product-images/garmin-forerunner-265.jpg",
             specifications={"display": "1.3-inch AMOLED", "battery_life": "13 days smartwatch", "gps": "Multi-band GNSS"},
         )
         garmin_blk = get_or_create_variant(db, watch.id, "46mm Black")
@@ -166,6 +178,7 @@ def main():
         mouse = get_or_create_product(
             db, canonical_name="Logitech MX Master 3S Wireless Mouse", brand="Logitech", model="910-006561",
             category="Peripherals", gtin="097855173867", manufacturer_part_number="910-006561",
+            image_url="/product-images/logitech-mx-master-3s.jpg",
             specifications={"dpi": "8000 DPI Darkfield", "scroll": "MagSpeed Electromagnetic", "connectivity": "Bluetooth / Logi Bolt"},
         )
         mouse_grp = get_or_create_variant(db, mouse.id, "Graphite")
@@ -173,6 +186,7 @@ def main():
         keychron = get_or_create_product(
             db, canonical_name="Keychron K2 V2 Wireless Mechanical Keyboard", brand="Keychron", model="K2-C3",
             category="Peripherals", gtin="4897115551234",
+            image_url="/product-images/keychron-k2-v2.jpg",
             specifications={"switches": "Gateron G Pro Brown", "layout": "75% Compact", "backlight": "White LED"},
         )
         kc_brn = get_or_create_variant(db, keychron.id, "Brown Switch Aluminium")
@@ -180,6 +194,7 @@ def main():
         camera = get_or_create_product(
             db, canonical_name="Fujifilm Instax Mini 12 Instant Camera", brand="Fujifilm", model="16806110",
             category="Cameras", gtin="074101207514",
+            image_url="/product-images/fujifilm-instax-mini-12.jpg",
             specifications={"film": "Instax Mini", "exposure": "Automatic", "mirror": "Built-in Selfie Mirror"},
         )
         cam_blu = get_or_create_variant(db, camera.id, "Pastel Blue")
@@ -187,6 +202,7 @@ def main():
         bottle = get_or_create_product(
             db, canonical_name="Milton Thermosteel Flip Lid Flask 1000 ml", brand="Milton", model="EL-TH-1000",
             category="Home & Kitchen", ean="8902061012345",
+            image_url="/product-images/milton-thermosteel-flask.jpg",
             specifications={"capacity": "1000 ml", "material": "304 Stainless Steel", "insulation": "24 hours hot & cold"},
         )
         bottle_1l = get_or_create_variant(db, bottle.id, "1000 ml Silver")
