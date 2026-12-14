@@ -5,6 +5,15 @@ if not exist ".venv\Scripts\uvicorn.exe" (
     exit /b 1
 )
 
+netstat -ano | findstr ":8040 " | findstr "LISTENING" >nul 2>&1
+if not errorlevel 1 (
+    echo [INFO] Port 8040 is already listening.
+    echo [INFO] OPINTRIA is already running at http://127.0.0.1:8040/dashboard
+    echo        Close the existing server window first if you want to restart it.
+    pause
+    exit /b 0
+)
+
 echo === Starting OPINTRIA Server ===
 echo Application URL: http://127.0.0.1:8040/dashboard
 echo API Docs URL:    http://127.0.0.1:8040/docs
