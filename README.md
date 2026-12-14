@@ -109,7 +109,7 @@ setup.bat
 run.bat
 ```
 
-Then open `http://127.0.0.1:8000/dashboard` in your browser (API docs at `http://127.0.0.1:8000/docs`).
+Then open `http://127.0.0.1:8040/dashboard` in your browser (API docs at `http://127.0.0.1:8040/docs`).
 
 ### Manual Setup
 

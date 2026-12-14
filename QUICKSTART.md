@@ -3,7 +3,7 @@
 ## Option 1: One-Click Windows Scripts
 
 1. Run `setup.bat` to create `.venv`, install Python & Node dependencies, run Alembic migrations, train the baseline ML artifact, and build the frontend bundle.
-2. Run `run.bat` to launch the server at `http://127.0.0.1:8000/dashboard`.
+2. Run `run.bat` to launch the server at `http://127.0.0.1:8040/dashboard`.
 3. Run `test.bat` to execute Pytest and Vitest suites.
 
 ## Option 2: Manual Setup (PowerShell)
